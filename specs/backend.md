@@ -1,6 +1,6 @@
 # Trade Scope — Backend spec
 
-Status: draft v0.1 (2026-12-22). Scope: the Express API in `backend/` and the `shared/` package. Read [api.md](api.md) first: it is the contract this backend implements, and its goal and non-goals apply here.
+Status: draft v0.2 (2026-12-22). Scope: the Express API in `backend/` and the `shared/` package. Read [api.md](api.md) first: it is the contract this backend implements, and its goal and non-goals apply here.
 
 ## 1. Decisions
 
@@ -14,11 +14,13 @@ Status: draft v0.1 (2026-12-22). Scope: the Express API in `backend/` and the `s
 | `big.js` for prices, in `shared/` | Exact decimal maths for the summary (BI8) |
 | Problem Details for every error | One error shape the frontend can map to fields (BI10) |
 | Env files loaded by Node's `--env-file-if-exists`, no `dotenv` | Built into Node; one dependency fewer |
+| In production, Express serves `frontend/dist` with an `index.html` fallback for non-`/api` GETs | One process and one origin, so no CORS (api.md §6) |
+| Listen on `127.0.0.1` by default | There's no auth; reaching the port means full access |
 | Vitest + Supertest | Tests run the real app over HTTP |
 
 **Allowed dependencies.**
-- Runtime: `express`, `cors`, `kysely`, `better-sqlite3`, `zod`, `big.js`.
-- Dev: `typescript`, `tsx`, `vitest`, `supertest`, `@types/express`, `@types/cors`, `@types/better-sqlite3`, `@types/supertest`, `@types/node`.
+- Runtime: `express`, `kysely`, `better-sqlite3`, `zod`, `big.js`.
+- Dev: `typescript`, `tsx`, `vitest`, `supertest`, `@types/express`, `@types/better-sqlite3`, `@types/supertest`, `@types/node`.
 - Ask before adding any other.
 
 **Conventions.**
@@ -37,7 +39,9 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE trades (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   symbol    TEXT    NOT NULL,
-  sector    TEXT    NOT NULL,
+  sector    TEXT    NOT NULL CHECK (sector IN ('Energy', 'Materials', 'Industrials',
+                    'Consumer Discretionary', 'Consumer Staples', 'Health Care', 'Financials',
+                    'Information Technology', 'Communication Services', 'Utilities', 'Real Estate', 'Other')),
   date      TEXT    NOT NULL,            -- YYYY-MM-DD, the user's local date
   volume    INTEGER NOT NULL CHECK (volume > 0),
   float     INTEGER NOT NULL CHECK (float > 0),
@@ -69,10 +73,10 @@ Before changing validation or storage, ask: *could a trade that breaks this be s
 
 - **BI1.** Every stored trade has at least 2 executions, including at least one BUY and at least one SELL. The first may be either side (long and short trades).
 - **BI2.** Every stored trade is closed: Σ `filled` of BUYs = Σ `filled` of SELLs.
-- **BI3.** Every execution has positive integer `order` and `filled`, with `filled ≤ order`, and a decimal `price` > 0.
+- **BI3.** Every execution has positive integer `order` and `filled`, with `filled ≤ order`, and a decimal `price` > 0 with at most 4 decimal places.
 - **BI4.** Every execution's `madeAt` fell on the trade's `date` in the offset the client sent, and was not after the server's now when written.
 - **BI5.** `news` and `newsTime` are both set or both null. When set, `newsTime`'s date as sent was on or before `date`, and `newsTime` is not after the trade's last execution.
-- **BI6.** Stored text is trimmed. `symbol` is upper-case. Nothing stored came from a coerced value.
+- **BI6.** Stored text is trimmed. `symbol` is upper-case. `sector` is one of api.md's sectors, spelled exactly as listed. Nothing stored came from a coerced value.
 - **BI7.** A trade and its executions are created and deleted in one transaction. No execution exists without its trade: the foreign key is enforced.
 - **BI8.** `summary` is computed from the stored executions by the shared `summariseTrade` on every read, and is never stored.
 - **BI9.** Lists are ordered by `date` descending, then `id` descending, and each trade's executions by `madeAt`, then `id`. A list and its count come from one read transaction.
@@ -94,8 +98,8 @@ Before changing validation or storage, ask: *could a trade that breaks this be s
 | Var | Default | Notes |
 |---|---|---|
 | `NODE_ENV` | `development` | `development`, `production` or `test` |
+| `HOST` | `127.0.0.1` | Listen address. Set `0.0.0.0` only deliberately: there's no auth |
 | `PORT` | `3000` | Integer |
-| `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated origins |
 | `DATABASE_PATH` | none (required) | SQLite file path; tests use `:memory:` |
 
 **Validation.** Config is parsed with Zod at startup. If anything is invalid, the backend exits non-zero with one message naming every bad variable. An empty value counts as unset.
@@ -111,7 +115,7 @@ shared/src/schemas.ts           Zod schemas for every rule in api.md §3
 shared/src/summary.ts           summariseTrade (big.js)
 shared/src/types.ts             Types inferred from the schemas
 backend/src/server.ts           Config, startup, graceful shutdown
-backend/src/app.ts              Express app: routes, JSON parsing, error handler
+backend/src/app.ts              Express app: routes, JSON parsing, error handler, static frontend in production
 backend/src/config.ts           Config schema and defaults
 backend/src/db/                 Kysely instance, migrations, repository functions
 backend/src/routes/trades.ts    Handlers for the four routes
@@ -126,8 +130,8 @@ Each milestone ends with every acceptance test for it passing.
 
 - [ ] **B1: Scaffold.** Workspaces, Node pin, scripts, CI, PR-title check and release-please (api.md §5). The `shared/` schemas and `summariseTrade` with their unit tests. Covers BAT16 and BAT17.
 - [ ] **B2: Store.** Migrations, repository functions, transactions and FK enforcement. Repository-level tests for BI7 and BI9, against the real migrations.
-- [ ] **B3: API.** The four routes, validation and the error format. Covers BI1–BI6, BI8, BI10 and BAT1–BAT15.
-- [ ] **B4: Operable.** Config validation, graceful shutdown, and a root README covering setup, scripts and env. Covers BAT18.
+- [ ] **B3: API.** The four routes, validation and the error format. Covers BI1–BI6, BI8, BI10, BAT1–BAT15 and BAT21.
+- [ ] **B4: Operable.** Config validation, graceful shutdown, serving the built frontend, and a root README covering setup, scripts and env. Covers BAT18–BAT20.
 
 ## 8. Acceptance tests
 
@@ -136,11 +140,11 @@ Given / When / Then, over HTTP against the real app. Each becomes at least one t
 "A valid trade" means: `date` D in the past; BUY 100 @ `"1.50"` at D 09:30:00+00:00; SELL 100 @ `"1.75"` at D 09:45:00+00:00; `order` = `filled`; symbol `AAPL`; sector `Technology`; volume 1000000; float 5000000; no news.
 
 - **BAT1. Create:** given an empty DB, when a client POSTs a valid trade, then the response is `201` with `Location: /api/trades/{id}`, and GET on that location returns the same data with `date` as `YYYY-MM-DD` and `madeAt` in UTC with `Z`.
-- **BAT2. Normalised text:** when a client POSTs symbol `" aapl "`, then it is stored as `AAPL`. Whitespace-only `symbol`, `sector` or `news` is `400`.
+- **BAT2. Normalised text:** when a client POSTs symbol `" aapl "`, then it is stored as `AAPL`. Whitespace-only `symbol` or `news` is `400`. A `news` of 2001 characters is `400`; 2000 is accepted. A `sector` of `"Technology"` or `"information technology"` is `400`; `"Information Technology"` and `"Other"` are accepted.
 - **BAT3. Quantities and price:**
     - `filled: 10.5` is `400` with pointer `/executions/0/filled`.
     - `filled` greater than `order` is `400` on that execution's `filled`.
-    - `price: "0"`, `"1.2.3"` or the number `1.5` is `400` on that execution's `price`.
+    - `price: "0"`, `"1.2.3"`, `"1.23456"` (5 decimal places) or the number `1.5` is `400` on that execution's `price`. `"0.4512"` is accepted.
     - `volume: "5"` or `float: true` is `400` (no coercion).
 - **BAT4. Sides:**
     - One execution only is `400` on `/executions`.
@@ -175,10 +179,13 @@ Given / When / Then, over HTTP against the real app. Each becomes at least one t
     - SELL 100 @ `"2.00"`, BUY 100 @ `"1.80"` is SHORT with `"20.00"`.
     - BUY 100 @ `"1.75"`, SELL 100 @ `"1.50"` gives `"-25.00"`.
     - Every trade in a list response has `summary` equal to `summariseTrade(trade.executions)`.
-- **BAT15. Errors:** PUT `/api/trades/1` is `405` with `Allow` listing exactly `GET` and `DELETE`. GET `/api/nope` is `404`. A handler that throws gives `500` with no stack trace. Every error response is `application/problem+json`. A request from an origin not in `CORS_ORIGIN` gets no `Access-Control-Allow-Origin` for it.
+- **BAT15. Errors:** PUT `/api/trades/1` is `405` with `Allow` listing exactly `GET` and `DELETE`. GET `/api/nope` is `404`. A handler that throws gives `500` with no stack trace. Every error response is `application/problem+json`. No response carries an `Access-Control-Allow-Origin` header.
 - **BAT16. Shared rules:** the worked example in api.md §3 gives exactly its stated summary. Prices `"0.1"` × 3 and `"0.2"` × 3 give exact results. Averages round half-up at 4 dp. Executions with the same `madeAt` take their direction from input order.
 - **BAT17. Clean checkout:** on a fresh clone with the pinned Node, `npm ci` then the root `lint`, `typecheck`, `test` and `build` pass with no `.env` file. Every root script runs.
-- **BAT18. Config:** given `PORT=abc`, no `DATABASE_PATH` or `NODE_ENV=staging`, the backend refuses to start with one message naming each bad variable. Given only `DATABASE_PATH`, every other value is its default. An execution inserted directly with a non-existent `trade_id` fails (FK on).
+- **BAT18. Config:** given `PORT=abc`, `HOST=not an address`, no `DATABASE_PATH` or `NODE_ENV=staging`, the backend refuses to start with one message naming each bad variable. Given only `DATABASE_PATH`, every other value is its default. An execution inserted directly with a non-existent `trade_id` fails (FK on).
+- **BAT19. Serving:** with `NODE_ENV=production` and a built frontend, GET `/` and GET `/trades/new` return the frontend's `index.html`, GET of a built asset returns it, and GET `/api/nope` is still `404` Problem Details.
+- **BAT20. Listen address:** with no `HOST` set, the backend accepts connections on `127.0.0.1` and refuses them on the machine's other addresses.
+- **BAT21. Same day:** two valid trades in `AAPL` on the same date are both `201`, and both are listed.
 
 ## 9. Decisions log
 
@@ -186,4 +193,4 @@ None open.
 
 - **Fresh schema** (2026-12-22): no compatibility with the legacy DB. snake_case columns, `side` as text with a `CHECK`.
 - **No service layer** (2026-12-22): handlers call the repository directly. Add one only when logic needs sharing.
-- **Evaluate `node:sqlite` later** (2026-12-21): it would drop the native `better-sqlite3` build. Not checked: its stability in the pinned Node, and whether Kysely has a dialect for it.
+- **Keep `better-sqlite3`, not `node:sqlite`** (2026-12-22). Checked: Node's docs still mark `node:sqlite` experimental, and Kysely has no official dialect for it, only third-party packages. Revisit when either changes.

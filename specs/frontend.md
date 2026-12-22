@@ -1,6 +1,6 @@
 # Trade Scope — Frontend spec
 
-Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [api.md](api.md) first: it is the contract this client consumes, and its goal and non-goals apply here.
+Status: draft v0.2 (2026-12-22). Scope: the React client in `frontend/`. Read [api.md](api.md) first: it is the contract this client consumes, and its goal and non-goals apply here.
 
 ## 1. Decisions
 
@@ -12,6 +12,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | TanStack Query | Server state, caching and invalidation |
 | TanStack Table | Trade list with expandable rows |
 | React Router 7 | Client-side routes; no page reloads |
+| API at relative `/api`; Vite proxies it to Express in development | Same origin as the backend (api.md §6), so no CORS and no API URL setting |
 | Sonner for toasts, lucide for icons | What shadcn uses |
 | Validation and summary from `shared/` | Same rules as the API (api.md §3) |
 | Vitest + Testing Library + MSW; Playwright + axe | Component tests without a server; E2E and accessibility checks in a real browser |
@@ -25,9 +26,9 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 - Run npm commands from `frontend/` (or the root with `-w @trade-scope/frontend`).
 - Before calling a task done: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass, and the bundle is within budget (FI7).
 - Set up shadcn with `npx shadcn@latest init -t vite -b base -p nova --no-monorepo -y < /dev/null`. Without `-p` and a closed stdin it waits on a prompt.
-- Add only the components used: `button input table card badge toggle-group field dialog dropdown-menu sonner`.
+- Add only the components used: `button input select table card badge toggle-group field dialog dropdown-menu sonner`.
 - Generated code in `src/components/ui/` is ours once added. Lint and format it like the rest, and give a reason in the commit for any hand edit.
-- Component tests mock the API with MSW. E2E tests run against the real backend with a temp DB.
+- Component tests mock the API with MSW. E2E tests run against the real backend with a temp DB, in CI on every PR.
 
 ## 2. Routes
 
@@ -43,7 +44,7 @@ All navigation uses router links. One app shell on every route: top bar with the
 ## 3. Trade list
 
 - **Columns:** expand toggle, Date, Symbol, Direction, Shares, Gross P&L, Sector, Volume, Float. Direction, Shares and Gross P&L come from the API's `summary`; the client never recomputes them.
-- **Gross P&L** has a sign (`+25.00`, `−25.00`) and a profit or loss colour. Colour is never the only signal.
+- **Gross P&L** has a sign (`+25.00`, `−25.00`) and a profit or loss colour, with no currency symbol. Colour is never the only signal.
 - **Numbers** are right-aligned with tabular figures and grouped thousands. `price` is shown exactly as the API returned it.
 - **Dates and times:** dates in the browser locale's short format, times as `HH:mm:ss` in local time.
 - **Paging:** `page` and `limit` live in the URL, so reload and back/forward keep them. `limit` is 10, 25 or 50; any other value falls back to 25 and corrects the URL. Changing page keeps the previous rows visible until the new ones arrive.
@@ -61,7 +62,7 @@ All navigation uses router links. One app shell on every route: top bar with the
 | Field | Control | Default |
 |---|---|---|
 | Symbol | Text; upper-cases and strips spaces while typing | empty |
-| Sector | Text | empty |
+| Sector | Select of api.md's 12 sectors, in that order, with type-ahead | none chosen |
 | Date | React Aria `DatePicker` (a typeable `DateField` plus a calendar); future dates disabled | Today in local time, computed when the form mounts |
 | Volume, Float | Integer text inputs (`inputMode="numeric"`) | empty |
 | News | Text | empty |
@@ -90,11 +91,11 @@ Time fields use `hourCycle={24}`, `shouldForceLeadingZeros`, and `granularity="s
 
 - Each execution time is combined with the trade date, and the news time with its own date, in local time, and sent with the local offset (api.md §3 "Time").
 - Changing the trade date moves every execution to the new date and keeps its clock time. The news date moves too if it equalled the old trade date.
-- `price` is sent exactly as typed (`1.50` stays `"1.50"`).
+- `price` is sent exactly as typed (`1.50` stays `"1.50"`). It accepts at most 4 decimal places.
 - While pending, the submit button is disabled and shows progress.
 - **`400`:** each `errors[].pointer` maps to its field (`/executions/1/price` → row 2, Price). Pointers that match no field go in a summary above the submit button.
 - **`5xx` or network error:** an error toast, and every value stays.
-- **Success:** toast "Trade saved" with a "View" action, the form resets to its defaults, and `['trades']` is invalidated.
+- **Success:** toast "Trade saved", the form resets to its defaults, and `['trades']` is invalidated.
 - Leaving the page with unsaved edits asks for confirmation.
 
 ### Live summary
@@ -175,10 +176,10 @@ Given / When / Then. Component tests mock the API with MSW; FAT22–FAT24 run ag
 - **FAT6. Delete:** cancelling the dialog sends nothing. Confirming sends DELETE, refetches and shows a toast.
 - **FAT7. Delete last on page:** deleting the only row on page 3 goes to page 2.
 - **FAT8. Defaults:** the form opens with today's local date and two rows, BUY then SELL.
-- **FAT9. Symbol:** typing `" a apl"` shows `AAPL`.
+- **FAT9. Symbol and sector:** typing `" a apl"` shows `AAPL`. The sector select lists the 12 sectors in api.md's order, typing `fin` with it focused picks `Financials`, and the payload carries the exact spelling.
 - **FAT10. First submit:** submitting the empty form sends nothing, shows an inline error on every required field and focuses the first.
 - **FAT11. Errors persist:** after FAT10, clicking into Sector without typing keeps every error. Filling Sector clears only its error.
-- **FAT12. Execution rules:** filled above order shows an error on that row's Filled. BUY 100 with SELL 90 shows a "not closed" error beside the table and sends nothing. A fractional quantity is never sent.
+- **FAT12. Execution rules:** filled above order shows an error on that row's Filled. BUY 100 with SELL 90 shows a "not closed" error beside the table and sends nothing. A fractional quantity is never sent. A price with 5 decimal places shows an error on that row's Price.
 - **FAT13. Price as typed:** typing `1.50` sends `"1.50"`.
 - **FAT14. Local offset:**
     - With `TZ=Europe/London`, date 2025-07-03 and time 00:30:00 send `madeAt` `2025-07-03T00:30:00+01:00`. Regression: the legacy app sent 00:30 on 4 July.
@@ -187,7 +188,7 @@ Given / When / Then. Component tests mock the API with MSW; FAT22–FAT24 run ag
 - **FAT16. Date change:** changing the trade date after entering times keeps each clock time on the new date.
 - **FAT17. News time:** a news date the day before the trade date at 20:00 is accepted and sent with that date and the local offset. A news date after the trade date, or a news time after the last execution, shows an inline error on News time.
 - **FAT18. Server errors:** a `400` with pointer `/executions/1/price` shows an error on row 2, Price. An unknown pointer `/foo` shows in the summary above Submit. A `500` shows a toast and every value stays.
-- **FAT19. Submitting:** clicking Submit twice quickly sends one request. Success shows a toast with View, resets the form and invalidates `['trades']`. The payload's `side` values are `"BUY"`/`"SELL"`.
+- **FAT19. Submitting:** clicking Submit twice quickly sends one request. Success shows a "Trade saved" toast, resets the form and invalidates `['trades']`. The payload's `side` values are `"BUY"`/`"SELL"`.
 - **FAT20. Rows:** toggling row 1 to SELL, removing row 2 and adding a row leaves row 1 SELL and the new row BUY. Pressing `S` on a side control sets SELL. Enter on the last row's time adds a row and focuses its side.
 - **FAT21. Live summary:** BUY 100 @ 1.50 with SELL 100 @ 1.75 shows net 0, Long and +25.00. SELL 100 @ 2.00 with BUY 100 @ 1.80 shows Short and +20.00. BUY 100 with SELL 90 shows "Open: 10 shares" and no P&L. Changing a price updates the summary without submitting.
 - **FAT22. E2E create:** creating a valid trade in the form shows the same P&L in the summary and at the top of `/trades`, and expanding the row shows its executions.
@@ -200,4 +201,5 @@ None open.
 
 - **shadcn/ui over Mantine** (2026-12-21), after the UI spike (§6). Mantine needed less page code and owns no component code, but failed contrast with its default dark theme and was heavier.
 - **No home page** (2026-12-21): `/` redirects to `/trades`.
+- **No "View" on the saved toast** (2026-12-22): there's no trade detail page, and the list is one click away.
 - **Bundle budget 180 kB gzip** (2026-12-22), set from the spike's measured 172 kB.
