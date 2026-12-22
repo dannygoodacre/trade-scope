@@ -11,7 +11,7 @@ In development, not yet usable.
 | Component | State |
 |---|---|
 | Shared: validation rules (B1) | Done |
-| Shared: trade summary and P&L (B1) | Not started |
+| Shared: trade summary and P&L (B1) | Done |
 | Backend: database and migrations (B2) | Done |
 | Backend: trade repository (B2) | Not started |
 | Backend: HTTP API (B3) | Not started |

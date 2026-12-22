@@ -84,7 +84,7 @@ Every trade in a response carries `summary`, computed when read by the shared `s
 | `shares` | integer | Σ `filled` of the opening side |
 | `avgEntryPrice` | string | Σ(price × filled) ÷ Σ filled over the opening side, rounded half-up to 4 dp |
 | `avgExitPrice` | string | The same over the closing side |
-| `grossPnl` | string | Σ(SELL price × filled) − Σ(BUY price × filled). Exact, with as many decimal places as the most precise price (2 to 4), and a leading `-` when negative. A plain number: no currency symbol |
+| `grossPnl` | string | Σ(SELL price × filled) − Σ(BUY price × filled). Exact, with as many decimal places as the most precise price (2 to 4), counted as written (`"1.5000"` counts as 4), and a leading `-` when negative. A plain number: no currency symbol |
 
 Arithmetic uses `big.js`, never JS `number` on prices.
 
