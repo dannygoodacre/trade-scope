@@ -1,4 +1,4 @@
-import type { SIDES } from '@trade-scope/shared';
+import type { Sector, Side } from '@trade-scope/shared';
 import SQLite from 'better-sqlite3';
 import { CamelCasePlugin, type Generated, Kysely, SqliteDialect } from 'kysely';
 import { Migrator } from 'kysely/migration';
@@ -9,7 +9,7 @@ export interface Database {
   trades: {
     id: Generated<number>;
     symbol: string;
-    sector: string;
+    sector: Sector;
     date: string;
     volume: number;
     float: number;
@@ -19,7 +19,7 @@ export interface Database {
   executions: {
     id: Generated<number>;
     tradeId: number;
-    side: (typeof SIDES)[number];
+    side: Side;
     price: string;
     orderQty: number;
     filledQty: number;
