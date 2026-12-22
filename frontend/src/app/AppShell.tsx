@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { buttonVariants } from '../components/ui/button.tsx';
 
-const currentPage = 'aria-[current=page]:underline underline-offset-4';
+const navLink = 'text-muted-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground';
 
 export function AppShell() {
   return (
@@ -11,10 +11,10 @@ export function AppShell() {
           <span className='font-semibold'>Trade Scope</span>
           <nav aria-label='Main' className='flex grow items-center justify-between gap-2'>
             {/* `end`: otherwise this also counts as the current page on /trades/new. */}
-            <NavLink to='/trades' end className={buttonVariants({ variant: 'ghost', className: currentPage })}>
+            <NavLink to='/trades' end className={buttonVariants({ variant: 'ghost', className: navLink })}>
               Trades
             </NavLink>
-            <NavLink to='/trades/new' className={buttonVariants({ className: currentPage })}>
+            <NavLink to='/trades/new' className={buttonVariants()}>
               New trade
             </NavLink>
           </nav>

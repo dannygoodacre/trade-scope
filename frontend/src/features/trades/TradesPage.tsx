@@ -1,3 +1,3 @@
 export function TradesPage() {
-  return <h1 className='text-2xl font-semibold'>Trades</h1>;
+  return <h1 className='text-title font-medium'>Trades</h1>;
 }

@@ -1,12 +1,15 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
 
 /* Generated components use dark: utilities, so index.html sets the class. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* No web font: the app runs locally, so it makes no font requests. */
-  --font-sans: system-ui, sans-serif;
+  /* Bundled, so there are no external requests. Its barred capital I can't be misread as l or 1 in a symbol. */
+  --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

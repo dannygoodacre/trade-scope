@@ -18,7 +18,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | Vitest + Testing Library + MSW; Playwright + axe | Component tests without a server; E2E and accessibility checks in a real browser |
 
 **Allowed dependencies.**
-- Runtime: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `@tanstack/react-table`, `@base-ui/react`, `react-aria-components`, `@internationalized/date`, `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `class-variance-authority`, `cn`, `lucide-react`, `sonner`, `zod`, `big.js`.
+- Runtime: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `@tanstack/react-table`, `@base-ui/react`, `react-aria-components`, `@internationalized/date`, `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `@fontsource-variable/ibm-plex-sans`, `class-variance-authority`, `cn`, `lucide-react`, `sonner`, `zod`, `big.js`.
 - Dev: `typescript`, `vite`, `@vitejs/plugin-react`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `msw`, `@playwright/test`, `@axe-core/playwright`, `size-limit`, `@types/*`.
 - shadcn may add dependencies for a component it generates; check each against this list and ask about any that aren't on it.
 
@@ -105,6 +105,8 @@ Beside the executions table: shares bought, shares sold, net position, direction
 ## 5. Look and feel
 
 - Dark by default. Colours are CSS variables (tokens): background, surface, border, text, muted, accent, profit, loss.
+- The UI font is IBM Plex Sans, bundled with the app, so it looks the same on every machine and nothing is fetched from the internet. Its licence ships in `public/licenses/`.
+- Page titles are 28 px, medium weight.
 - Numbers use `font-variant-numeric: tabular-nums` in the UI font.
 - Compact table rows (32–36 px) in the list; comfortable spacing in the form.
 - Content max width about 1280 px.
