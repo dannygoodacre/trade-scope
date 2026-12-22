@@ -52,7 +52,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
   - Empty: "No trades yet", with a button to `/trades/new`.
   - Past the last page: "There are no trades on page 99.", with a link to the last page.
   - Request failed: an error message with Retry, never "No trades". If only a refetch of the page on screen failed, its rows stay, with a warning that they may be out of date.
-- **Expanded row:** the executions in API order (Time, Side, Price, Order, Filled), plus news and its time if present. An open row stays open across refetches and page changes until the user leaves the screen.
+- **Expanded row:** clicking anywhere on a row opens or closes it, except when the click ends a text selection. The toggle button does the same for the keyboard. It shows the executions in API order (Time, Side, Price, Order, Filled), plus news and its time if present. An open row stays open across refetches and page changes until the user leaves the screen.
 - **Delete:** row menu → a confirm dialog naming the symbol and date → DELETE → the list refetches and a toast confirms. Deleting the last row on a page goes to the previous page.
 
 ## 4. New trade form

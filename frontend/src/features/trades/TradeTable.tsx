@@ -58,7 +58,14 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
             const detailsId = `trade-${trade.id}-details`;
             return (
               <Fragment key={trade.id}>
-                <TableRow>
+                <TableRow
+                  className='cursor-pointer'
+                  // A larger target for the mouse; the button is what the keyboard and screen readers use.
+                  onClick={() => {
+                    // Dragging over a row to copy from it ends in a click too.
+                    if (getSelection()?.isCollapsed !== false) toggle(trade.id);
+                  }}
+                >
                   <TableCell className='w-9 px-1 py-0'>
                     <Button
                       variant='ghost'
@@ -66,7 +73,11 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
                       aria-label={`Details of ${trade.symbol}, ${formatDate(trade.date)}`}
                       aria-expanded={expanded}
                       aria-controls={detailsId}
-                      onClick={() => toggle(trade.id)}
+                      onClick={(event) => {
+                        // Or the row would toggle it straight back.
+                        event.stopPropagation();
+                        toggle(trade.id);
+                      }}
                     >
                       <ChevronRight aria-hidden className='group-aria-expanded/button:rotate-90' />
                     </Button>

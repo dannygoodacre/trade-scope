@@ -159,6 +159,26 @@ describe('rows', () => {
     expect(screen.queryByRole('table', { name: /^Executions/ })).toBeNull();
   });
 
+  test('FAT5: a click anywhere on the row or on its button toggles it, but selecting text does not', async () => {
+    answer(() => pageOf([savedTrade]));
+    open('/trades');
+    const row = await rowOf('AAPL');
+    const button = within(row).getByRole('button');
+    const expanded = () => button.getAttribute('aria-expanded');
+
+    fireEvent.click(screen.getByRole('cell', { name: 'AAPL' }));
+    expect(expanded()).toBe('true');
+    fireEvent.click(button);
+    expect(expanded()).toBe('false');
+
+    getSelection()?.selectAllChildren(screen.getByRole('cell', { name: 'AAPL' }));
+    fireEvent.click(screen.getByRole('cell', { name: 'AAPL' }));
+    expect(expanded()).toBe('false');
+    fireEvent.click(button);
+    expect(expanded()).toBe('true');
+    getSelection()?.removeAllRanges();
+  });
+
   test('FAT5: without news, nothing about news shows, and the row stays open through a refetch', async () => {
     answer(() => pageOf([savedTrade]));
     const { client } = open('/trades');
