@@ -17,7 +17,7 @@ In development, not yet usable.
 | Backend: HTTP API (B3) | In progress |
 | Backend: config, shutdown and serving the client (B4) | Not started |
 | Frontend: app shell and API client (F1) | Done |
-| Frontend: trade list (F2) | Not started |
+| Frontend: trade list (F2) | In progress |
 | Frontend: new trade form (F3) | Not started |
 | Frontend: end-to-end and accessibility tests (F4) | Not started |
 

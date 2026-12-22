@@ -10,7 +10,6 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | shadcn/ui on Base UI (`nova` preset) + Tailwind v4 | Smallest bundle and no library accessibility violations in the UI spike (§6); components live in the repo, so the look is fully ours |
 | React Aria `TimeField`, `DateField` and `DatePicker` for date and time entry | A 24-hour segmented field that ignores the OS locale; native `<input type="time">` doesn't (§6) |
 | TanStack Query | Server state, caching and invalidation |
-| TanStack Table | Trade list with expandable rows |
 | React Router 8 | Client-side routes; no page reloads |
 | API at relative `/api`; Vite proxies it to Express in development | Same origin as the backend (api.md §6), so no CORS and no API URL setting |
 | Sonner for toasts, lucide for icons | What shadcn uses |
@@ -18,7 +17,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | Vitest + Testing Library + MSW; Playwright + axe | Component tests without a server; E2E and accessibility checks in a real browser |
 
 **Allowed dependencies.**
-- Runtime: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `@tanstack/react-table`, `@base-ui/react`, `react-aria-components`, `@internationalized/date`, `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `@fontsource-variable/ibm-plex-sans`, `class-variance-authority`, `cn`, `lucide-react`, `sonner`, `zod`, `big.js`.
+- Runtime: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `@base-ui/react`, `react-aria-components`, `@internationalized/date`, `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `@fontsource-variable/ibm-plex-sans`, `class-variance-authority`, `cn`, `lucide-react`, `sonner`, `zod`, `big.js`.
 - Dev: `typescript`, `vite`, `@vitejs/plugin-react`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `msw`, `@playwright/test`, `@axe-core/playwright`, `size-limit`, `@size-limit/file`, `@types/*`.
 - shadcn may add dependencies for a component it generates; check each against this list and ask about any that aren't on it.
 
@@ -44,15 +43,16 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 ## 3. Trade list
 
 - **Columns:** expand toggle, Date, Symbol, Direction, Shares, Gross P&L, Sector, Volume, Float. Direction, Shares and Gross P&L come from the API's `summary`; the client never recomputes them.
-- **Gross P&L** has a sign (`+25.00`, `−25.00`) and a profit or loss colour, with no currency symbol. Colour is never the only signal.
-- **Numbers** are right-aligned with tabular figures and grouped thousands. `price` is shown exactly as the API returned it.
+- **Gross P&L** has a sign (`+25.00`, `−25.00`) and a profit or loss colour, with no currency symbol. Colour is never the only signal. Zero has no sign and no colour (`0.00`). Zeros past the second decimal place are dropped (`+1.2000` shows as `+1.20`, `−4.3250` as `−4.325`).
+- **Numbers** are right-aligned with tabular figures and thousands grouped with commas, whatever the locale. `price` is shown exactly as the API returned it.
 - **Dates and times:** dates in the browser locale's short format, times as `HH:mm:ss` in local time.
-- **Paging:** `page` and `limit` live in the URL, so reload and back/forward keep them. `limit` is 10, 25 or 50; any other value falls back to 25 and corrects the URL. Changing page keeps the previous rows visible until the new ones arrive.
+- **Paging:** `page` and `limit` live in the URL, so reload and back/forward keep them. `limit` is 10, 25 or 50; any other value falls back to 25 and corrects the URL. An invalid `page` becomes 1 in the same way. Leaving either out means page 1 or 25 rows, and the URL is left alone. Changing `limit` goes to the page that holds the first row on screen. Changing page keeps the previous rows visible until the new ones arrive.
 - **States:**
   - First load: a loading indicator.
   - Empty: "No trades yet", with a button to `/trades/new`.
-  - Request failed: an error message with Retry, never "No trades".
-- **Expanded row:** the executions in API order (Time, Side, Price, Order, Filled), plus news and its time if present.
+  - Past the last page: "There are no trades on page 99.", with a link to the last page.
+  - Request failed: an error message with Retry, never "No trades". If only a refetch of the page on screen failed, its rows stay, with a warning that they may be out of date.
+- **Expanded row:** the executions in API order (Time, Side, Price, Order, Filled), plus news and its time if present. An open row stays open across refetches and page changes until the user leaves the screen.
 - **Delete:** row menu → a confirm dialog naming the symbol and date → DELETE → the list refetches and a toast confirms. Deleting the last row on a page goes to the previous page.
 
 ## 4. New trade form
@@ -204,4 +204,5 @@ None open.
 - **No home page** (2026-12-21): `/` redirects to `/trades`.
 - **No "View" on the saved toast** (2026-12-22): there's no trade detail page, and the list is one click away.
 - **Bundle budget 180 kB gzip** (2026-12-22), set from the spike's measured 172 kB.
+- **No TanStack Table** (2026-12-22): the list only needs columns and which rows are open, which plain React covers. The library took about 10 kB of the first route's budget.
 - **New trade form loaded on demand** (2026-12-22): React Aria is large and only the form needs it.
