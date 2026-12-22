@@ -11,7 +11,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | React Aria `TimeField`, `DateField` and `DatePicker` for date and time entry | A 24-hour segmented field that ignores the OS locale; native `<input type="time">` doesn't (§6) |
 | TanStack Query | Server state, caching and invalidation |
 | TanStack Table | Trade list with expandable rows |
-| React Router 7 | Client-side routes; no page reloads |
+| React Router 8 | Client-side routes; no page reloads |
 | API at relative `/api`; Vite proxies it to Express in development | Same origin as the backend (api.md §6), so no CORS and no API URL setting |
 | Sonner for toasts, lucide for icons | What shadcn uses |
 | Validation and summary from `shared/` | Same rules as the API (api.md §3) |
