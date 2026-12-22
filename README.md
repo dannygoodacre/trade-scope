@@ -13,7 +13,7 @@ In development, not yet usable.
 | Shared: validation rules (B1) | Done |
 | Shared: trade summary and P&L (B1) | Done |
 | Backend: database and migrations (B2) | Done |
-| Backend: trade repository (B2) | Not started |
+| Backend: trade repository (B2) | Done |
 | Backend: HTTP API (B3) | Not started |
 | Backend: config, shutdown and serving the client (B4) | Not started |
 | Frontend: app shell and API client (F1) | Not started |
