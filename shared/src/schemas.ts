@@ -39,7 +39,13 @@ const date = z.iso.date('Must be a real date, as YYYY-MM-DD');
 // BI4: `Z` would give the UTC date, not the user's, so the date check could pass or fail wrongly.
 const instant = z.iso
   .datetime({ offset: true, error: 'Must be a real date and time with a UTC offset' })
-  .refine((s) => !s.endsWith('Z'), 'Must use a UTC offset such as +00:00, not Z');
+  .refine((s) => !s.endsWith('Z'), 'Must use a UTC offset such as +00:00, not Z')
+  // It's stored in UTC with a four-digit year, and an offset can push the first or last one outside that.
+  .refine((s) => {
+    // NaN for text that isn't a time, which passes here: the format check has already reported it.
+    const year = new Date(s).getUTCFullYear();
+    return !(year < 0 || year > 9999);
+  }, 'Must be within the years 0000 to 9999 in UTC');
 const news = z.string(NEWS_MESSAGE).trim().min(1, NEWS_MESSAGE).max(2000, NEWS_MESSAGE).nullable().default(null);
 const newsTime = instant.nullable().default(null);
 

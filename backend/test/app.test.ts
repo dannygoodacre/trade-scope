@@ -26,7 +26,7 @@ const trade = {
 };
 const SECRET = 'secret-9f3a';
 
-// Throwaway routes: the app's own don't exist yet.
+// Throwaway routes, for failures the app's own can't be made to have.
 function testRoutes() {
   const api: Router = express.Router();
   api

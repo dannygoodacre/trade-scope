@@ -50,7 +50,7 @@ npm run dev -w frontend   # http://localhost:5173
 
 `DATABASE_PATH` is required: it's the SQLite file, created and migrated at startup. A relative path is resolved from `backend/`.
 
-The frontend's dev server passes `/api` requests to the backend. The backend has no routes yet, so every request to it is a `404`.
+The frontend's dev server passes `/api` requests to the backend. So far the API only creates a trade (`POST /api/trades`) and gets one by id (`GET /api/trades/{id}`).
 
 These run across every workspace from the root, and CI runs them on every pull request:
 
