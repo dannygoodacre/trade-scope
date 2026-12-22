@@ -117,6 +117,7 @@ shared/src/types.ts             Types inferred from the schemas
 shared/test/fixtures.ts         A valid trade for every workspace's tests, never built
 backend/src/server.ts           Config, startup, graceful shutdown
 backend/src/app.ts              Express app: routes, JSON parsing, error handler, static frontend in production
+backend/src/errors.ts           Problem Details, request validation and 405 handling
 backend/src/config.ts           Config schema and defaults
 backend/src/db/                 Kysely instance, migrations, repository functions
 backend/src/routes/trades.ts    Handlers for the four routes

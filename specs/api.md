@@ -109,6 +109,12 @@ All routes are under `/api`, on the same origin as the frontend, so there is no 
 
 `errors` appears only on validation failures, with one JSON Pointer per issue. A malformed JSON body is `400` with `detail: "Malformed JSON body"`. An unknown route is `404`. A wrong method on a known route is `405` with an `Allow` header. An unexpected error is `500`, logged with details and returned without them.
 
+- `detail` for validation is `1 validation error occurred.` or `{n} validation errors occurred.`
+- An issue with the whole body, such as a missing one, has the pointer `""`.
+- `instance` is the request path without its query string.
+- A body over 100 kB is `413`.
+- `Allow` lists only the documented methods. `HEAD` also works wherever `GET` does.
+
 ### POST /api/trades
 
 The body is a trade without `id` or `summary`, with executions without `id`.
