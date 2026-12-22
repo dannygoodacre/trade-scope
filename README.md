@@ -14,7 +14,7 @@ In development, not yet usable.
 | Shared: trade summary and P&L (B1) | Done |
 | Backend: database and migrations (B2) | Done |
 | Backend: trade repository (B2) | Done |
-| Backend: HTTP API (B3) | Not started |
+| Backend: HTTP API (B3) | In progress |
 | Backend: config, shutdown and serving the client (B4) | Not started |
 | Frontend: app shell and API client (F1) | In progress |
 | Frontend: trade list (F2) | Not started |
@@ -44,9 +44,11 @@ npm ci
 Run each side in its own terminal:
 
 ```sh
-npm run dev -w backend    # http://127.0.0.1:3000
+DATABASE_PATH=trade-scope.db npm run dev -w backend    # http://127.0.0.1:3000
 npm run dev -w frontend   # http://localhost:5173
 ```
+
+`DATABASE_PATH` is required: it's the SQLite file, created and migrated at startup. A relative path is resolved from `backend/`.
 
 The frontend's dev server passes `/api` requests to the backend. The backend has no routes yet, so every request to it is a `404`.
 
