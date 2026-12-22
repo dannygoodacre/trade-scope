@@ -21,6 +21,7 @@ The specs are the source of truth. If code and spec disagree, stop and ask which
 - Backend conventions (allowed dependencies, tests, checks) are in backend.md §1. Frontend conventions are in frontend.md §1.
 - Node version: whatever `.nvmrc` says.
 - Every validation rule and the P&L summary live once in `shared/`. Never re-implement a rule on one side.
+- Keep README.md true in the same change: its status table, and any setup step, command or setting you add or change.
 - Before calling a task done, the root `lint`, `format:check`, `typecheck`, `test` and `build` pass.
 - Add a dependency only if it's on the component's allowed list. To add any other, ask first.
 - Don't change an invariant (`BI*`, `FI*`) or an api.md contract without updating the spec in the same change. An api.md change can break the other side too, so call it out in the PR.

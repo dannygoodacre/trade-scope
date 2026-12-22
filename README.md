@@ -1,0 +1,71 @@
+# Trade Scope
+
+A personal day-trading journal. Log each trade as the executions your broker reports, then review your trades with their profit and loss. It's built for one user and runs on your own machine.
+
+It's full-stack TypeScript: an Express API on SQLite and a React client, which share every validation rule through one package.
+
+## Status
+
+In development, not yet usable.
+
+| Component | State |
+|---|---|
+| Shared: validation rules (B1) | Done |
+| Shared: trade summary and P&L (B1) | Not started |
+| Backend: database and migrations (B2) | Done |
+| Backend: trade repository (B2) | Not started |
+| Backend: HTTP API (B3) | Not started |
+| Backend: config, shutdown and serving the client (B4) | Not started |
+| Frontend: app shell and API client (F1) | Not started |
+| Frontend: trade list (F2) | Not started |
+| Frontend: new trade form (F3) | Not started |
+| Frontend: end-to-end and accessibility tests (F4) | Not started |
+
+The codes are the milestones in the specs, and the [open issues](https://github.com/dannygoodacre/trade-scope/issues) are grouped by them.
+
+## Repository layout
+
+```
+specs/      the specs: api.md (shared contract), backend.md, frontend.md
+shared/     validation rules and types used by both sides
+backend/    Express API and SQLite database
+frontend/   React client, built with Vite
+CLAUDE.md   instructions for coding agents working in this repo
+```
+
+## Development
+
+You need the Node version in `.nvmrc`. Install everything from the repository root:
+
+```sh
+npm ci
+```
+
+Run each side in its own terminal:
+
+```sh
+npm run dev -w backend    # http://127.0.0.1:3000
+npm run dev -w frontend   # http://localhost:5173
+```
+
+The backend has no routes yet, so every request to it is a `404`.
+
+These run across every workspace from the root, and CI runs them on every pull request:
+
+| Command | What it does |
+|---|---|
+| `npm run lint` | Lints with oxlint, using type information |
+| `npm run format:check` | Checks formatting with Prettier; `npm run format` fixes it |
+| `npm run typecheck` | Type-checks with TypeScript |
+| `npm test` | Runs the tests with Vitest |
+| `npm run build` | Builds for production |
+
+`shared/` is read from source in development and tests, so you never need to build it first.
+
+## Contributing
+
+The specs are the source of truth, so read those first. [CLAUDE.md](CLAUDE.md) has the conventions. PR titles must be [Conventional Commits](https://www.conventionalcommits.org), such as `fix(backend): reject open trades`.
+
+## Licence
+
+[AGPL-3.0](LICENSE)
