@@ -19,8 +19,8 @@ Do not build these. If a task seems to need one, stop and ask.
 - Fees, commissions or net P&L (P&L is gross)
 - More than one currency
 - Importing from a broker (paste or CSV)
-- Charts or analytics endpoints (issue #4)
-- Containers (issue #7) or a desktop build (issue #8)
+- Charts or analytics endpoints
+- Containers or a desktop build
 
 ## 3. Domain rules
 

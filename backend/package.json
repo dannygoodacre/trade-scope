@@ -1,0 +1,24 @@
+{
+  "name": "@trade-scope/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --conditions=source src/server.ts",
+    "start": "node dist/server.js",
+    "lint": "oxlint -c ../.oxlintrc.json",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@trade-scope/shared": "*",
+    "express": "^5.3.0"
+  }
+}
