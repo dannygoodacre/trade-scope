@@ -27,6 +27,7 @@ const quantity = z
   .number('Must be a whole number')
   .refine((n) => Number.isSafeInteger(n) && n > 0, 'Must be a whole number more than 0');
 
+const SYMBOL = /^[A-Z0-9.-]{1,10}$/;
 const SYMBOL_MESSAGE = 'Symbol must be 1 to 10 letters, digits, dots or hyphens';
 const NEWS_MESSAGE = 'News must be 1 to 2000 characters';
 const PRICE_MESSAGE = 'Price must be more than 0, with at most 4 decimal places';
@@ -49,11 +50,7 @@ const newExecution = z.strictObject(
 
 const newTrade = z.strictObject(
   {
-    symbol: z
-      .string(SYMBOL_MESSAGE)
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z0-9.-]{1,10}$/, SYMBOL_MESSAGE),
+    symbol: z.string(SYMBOL_MESSAGE).trim().toUpperCase().regex(SYMBOL, SYMBOL_MESSAGE),
     sector: z.enum(SECTORS, 'Sector must be one of the listed sectors'),
     date,
     volume: quantity,
@@ -152,3 +149,54 @@ export const newTradeSchema = (now: Date) =>
     // Without this, Zod skips every cross-field rule as soon as one field has the wrong type.
     { when: () => true },
   );
+
+// Responses. They're strict like requests, so a field one side adds or renames alone fails loudly. Nothing is
+// transformed (FI2 shows what the API returned), and the cross-field write rules aren't repeated: the data is stored.
+const utcInstant = z.iso.datetime({ precision: 3 });
+const count = z.int().min(0);
+
+const summarySchema = z.strictObject({
+  direction: z.enum(['LONG', 'SHORT']),
+  // Not `quantity`: a sum of safe integers can be bigger than a safe integer, and must not make the trade unreadable.
+  shares: z.number().refine((n) => Number.isInteger(n) && n > 0),
+  avgEntryPrice: z.string().regex(/^\d+\.\d{4}$/),
+  avgExitPrice: z.string().regex(/^\d+\.\d{4}$/),
+  grossPnl: z.string().regex(/^-?\d+\.\d{2,4}$/),
+});
+
+/** The body of `GET /api/trades/{id}`. */
+export const tradeSchema = z.strictObject({
+  id: quantity,
+  symbol: z.string().regex(SYMBOL),
+  sector: z.enum(SECTORS),
+  date,
+  volume: quantity,
+  float: quantity,
+  news: z.string().min(1).max(2000).nullable(),
+  newsTime: utcInstant.nullable(),
+  executions: z.array(
+    z.strictObject({ id: quantity, side, price, order: quantity, filled: quantity, madeAt: utcInstant }),
+  ),
+  summary: summarySchema,
+});
+
+/** The body of `GET /api/trades`. */
+export const tradePageSchema = z.strictObject({
+  trades: z.array(tradeSchema),
+  totalItems: count,
+  totalPages: count,
+  currentPage: quantity,
+});
+
+/** The `201` body of `POST /api/trades`. */
+export const createdTradeSchema = z.strictObject({ id: quantity });
+
+/** The body of every 4xx and 5xx. Not strict: RFC 9457 has clients ignore members they don't know. */
+export const problemSchema = z.object({
+  type: z.string(),
+  title: z.string(),
+  status: z.int(),
+  detail: z.string(),
+  instance: z.string(),
+  errors: z.array(z.object({ pointer: z.string(), message: z.string() })).optional(),
+});

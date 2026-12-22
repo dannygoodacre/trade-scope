@@ -19,12 +19,12 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 
 **Allowed dependencies.**
 - Runtime: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `@tanstack/react-table`, `@base-ui/react`, `react-aria-components`, `@internationalized/date`, `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `@fontsource-variable/ibm-plex-sans`, `class-variance-authority`, `cn`, `lucide-react`, `sonner`, `zod`, `big.js`.
-- Dev: `typescript`, `vite`, `@vitejs/plugin-react`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `msw`, `@playwright/test`, `@axe-core/playwright`, `size-limit`, `@types/*`.
+- Dev: `typescript`, `vite`, `@vitejs/plugin-react`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `msw`, `@playwright/test`, `@axe-core/playwright`, `size-limit`, `@size-limit/file`, `@types/*`.
 - shadcn may add dependencies for a component it generates; check each against this list and ask about any that aren't on it.
 
 **Conventions.**
 - Run npm commands from `frontend/` (or the root with `-w @trade-scope/frontend`).
-- Before calling a task done: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass, and the bundle is within budget (FI7).
+- Before calling a task done: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass, and the bundle is within budget (FI7; `npm run size`, after a build).
 - Set up shadcn with `npx shadcn@latest init -t vite -b base -p nova --no-monorepo -y < /dev/null`. Without `-p` and a closed stdin it waits on a prompt.
 - Add only the components used: `button input select table card badge toggle-group field dialog dropdown-menu sonner`.
 - Generated code in `src/components/ui/` is ours once added. Lint and format it like the rest, and give a reason in the commit for any hand edit.
@@ -39,7 +39,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | `/trades/new` | New trade form |
 | `*` | Not found, with a link to `/trades` |
 
-All navigation uses router links. One app shell on every route: top bar with the app name, "Trades", and a primary "New trade" button.
+`/trades/new` is loaded on demand, so the form's code stays out of the first route's budget (FI7). All navigation uses router links. One app shell on every route: top bar with the app name, "Trades", and a primary "New trade" button.
 
 ## 3. Trade list
 
@@ -204,3 +204,4 @@ None open.
 - **No home page** (2026-12-21): `/` redirects to `/trades`.
 - **No "View" on the saved toast** (2026-12-22): there's no trade detail page, and the list is one click away.
 - **Bundle budget 180 kB gzip** (2026-12-22), set from the spike's measured 172 kB.
+- **New trade form loaded on demand** (2026-12-22): React Aria is large and only the form needs it.

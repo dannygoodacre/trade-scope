@@ -16,7 +16,7 @@ In development, not yet usable.
 | Backend: trade repository (B2) | Done |
 | Backend: HTTP API (B3) | In progress |
 | Backend: config, shutdown and serving the client (B4) | Not started |
-| Frontend: app shell and API client (F1) | In progress |
+| Frontend: app shell and API client (F1) | Done |
 | Frontend: trade list (F2) | Not started |
 | Frontend: new trade form (F3) | Not started |
 | Frontend: end-to-end and accessibility tests (F4) | Not started |
@@ -61,6 +61,8 @@ These run across every workspace from the root, and CI runs them on every pull r
 | `npm run typecheck` | Type-checks with TypeScript |
 | `npm test` | Runs the tests with Vitest |
 | `npm run build` | Builds for production |
+
+After a build, `npm run size -w frontend` checks that the client's JavaScript and CSS are within their size budget. CI runs it too.
 
 `shared/` is read from source in development and tests, so you never need to build it first.
 
