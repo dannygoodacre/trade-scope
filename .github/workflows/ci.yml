@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Disable comments need a reason
+        # git grep exits 1 for "no match"; only that is a pass, so that a broken search can't look like one.
+        run: |
+          status=0
+          git grep -nP '(eslint|oxlint)-disable(?!(?:(?!\*/).)*?\s--\s(?:(?!\*/).)*?\w)' -- '*.ts' '*.tsx' '*.mts' '*.cts' || status=$?
+          case $status in
+            0) echo "::error::Disable comments need ' -- <why>' on the same line"; exit 1 ;;
+            1) ;;
+            *) exit "$status" ;;
+          esac
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
