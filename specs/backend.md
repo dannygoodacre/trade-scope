@@ -1,6 +1,6 @@
 # Trade Scope — Backend spec
 
-Status: draft v0.2 (2026-12-22). Scope: the Express API in `backend/` and the `shared/` package. Read [api.md](api.md) first: it is the contract this backend implements, and its goal and non-goals apply here.
+Status: draft v0.1 (2026-12-22). Scope: the Express API in `backend/` and the `shared/` package. Read [api.md](api.md) first: it is the contract this backend implements, and its goal and non-goals apply here.
 
 ## 1. Decisions
 
@@ -156,7 +156,7 @@ Given / When / Then, over HTTP against the real app. Each becomes at least one t
     - `madeAt` on D+1 in the offset sent is `400` on that execution's `madeAt`.
     - `madeAt` after now is `400`.
     - `madeAt` `2025-07-03T00:30:00+01:00` with `date` `2025-07-03` is `201`, and is stored as `2025-07-02T23:30:00.000Z`.
-    - Regression: `date` = today in an offset ahead of UTC, sent before UTC midnight, is `201`. The legacy app rejected it.
+    - `date` = today in an offset ahead of UTC, sent before UTC midnight, is `201`.
 - **BAT8. News:**
     - `news` without `newsTime`, or the reverse, is `400`.
     - `newsTime` on the evening before D, before the first execution, is `201`.
@@ -191,6 +191,6 @@ Given / When / Then, over HTTP against the real app. Each becomes at least one t
 
 None open.
 
-- **Fresh schema** (2026-12-22): no compatibility with the legacy DB. snake_case columns, `side` as text with a `CHECK`.
+- **Schema naming** (2026-12-22): snake_case columns, and `side` as text with a `CHECK`.
 - **No service layer** (2026-12-22): handlers call the repository directly. Add one only when logic needs sharing.
 - **Keep `better-sqlite3`, not `node:sqlite`** (2026-12-22). Checked: Node's docs still mark `node:sqlite` experimental, and Kysely has no official dialect for it, only third-party packages. Revisit when either changes.

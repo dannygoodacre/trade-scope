@@ -1,6 +1,6 @@
 # Trade Scope — Frontend spec
 
-Status: draft v0.2 (2026-12-22). Scope: the React client in `frontend/`. Read [api.md](api.md) first: it is the contract this client consumes, and its goal and non-goals apply here.
+Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [api.md](api.md) first: it is the contract this client consumes, and its goal and non-goals apply here.
 
 ## 1. Decisions
 
@@ -123,7 +123,6 @@ Beside the executions table: shares bought, shares sold, net position, direction
 - Both built the same payload and P&L (+35.00).
 - Native `<input type="time">` takes its 12/24-hour format from the OS locale, not the page. Under `en_US` it needs an AM/PM keystroke and stays empty until that's entered.
 - Keystroke count comes from our keyboard handling, not the library: both side controls are one tab stop.
-- The legacy app was one 815 kB chunk (251 kB gzip).
 
 **Still to check:** how entry feels to a human, by timing a 4-execution trade (target under 30 s), in F3.
 
@@ -182,8 +181,8 @@ Given / When / Then. Component tests mock the API with MSW; FAT22–FAT24 run ag
 - **FAT12. Execution rules:** filled above order shows an error on that row's Filled. BUY 100 with SELL 90 shows a "not closed" error beside the table and sends nothing. A fractional quantity is never sent. A price with 5 decimal places shows an error on that row's Price.
 - **FAT13. Price as typed:** typing `1.50` sends `"1.50"`.
 - **FAT14. Local offset:**
-    - With `TZ=Europe/London`, date 2025-07-03 and time 00:30:00 send `madeAt` `2025-07-03T00:30:00+01:00`. Regression: the legacy app sent 00:30 on 4 July.
-    - With `TZ=America/New_York`, date 2025-02-03 and time 19:15:00 send `2025-02-03T19:15:00-05:00`. Regression: the legacy app sent 19:15 on 2 February.
+    - With `TZ=Europe/London`, date 2025-07-03 and time 00:30:00 send `madeAt` `2025-07-03T00:30:00+01:00`.
+    - With `TZ=America/New_York`, date 2025-02-03 and time 19:15:00 send `2025-02-03T19:15:00-05:00`.
 - **FAT15. Locale-independent time:** under `LANG=en_US.UTF-8` and `en_GB.UTF-8`, typing `093000` into a time field gives `09:30:00` in both, with no AM/PM step.
 - **FAT16. Date change:** changing the trade date after entering times keeps each clock time on the new date.
 - **FAT17. News time:** a news date the day before the trade date at 20:00 is accepted and sent with that date and the local offset. A news date after the trade date, or a news time after the last execution, shows an inline error on News time.

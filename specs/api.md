@@ -1,6 +1,6 @@
 # Trade Scope — API contract
 
-Status: draft v0.2 (2026-12-22). This is the contract between the backend ([backend.md](backend.md)) and the frontend ([frontend.md](frontend.md)), plus the project's goal, non-goals and repository rules. A change here can break both sides, so update both implementations together.
+Status: draft v0.1 (2026-12-22). This is the contract between the backend ([backend.md](backend.md)) and the frontend ([frontend.md](frontend.md)), plus the project's goal, non-goals and repository rules. A change here can break both sides, so update both implementations together.
 
 ## 1. Goal
 
@@ -144,7 +144,7 @@ The body is a trade without `id` or `summary`, with executions without `id`.
 ## 5. Repository, CI and release
 
 - **Workspaces:** npm workspaces `shared/`, `backend/` and `frontend/`, named `@trade-scope/*`. One spelling everywhere, including tsconfig paths and scripts.
-- **Node:** Node 26, pinned in `.nvmrc` and `engines`, used by CI. The legacy app broke because a native module was built for a different Node.
+- **Node:** Node 26, pinned in `.nvmrc` and `engines`, used by CI, so native modules such as `better-sqlite3` are always built for the Node that runs them.
 - **Scripts:** each workspace has `lint`, `typecheck`, `test` and `build`. The root runs them with `--workspaces --if-present`, plus `format:check` (Prettier).
 - **CI** (`.github/workflows/`):
   - `ci.yml` on pull requests and pushes to `main`: `npm ci`, then lint, format check, typecheck, test, build, then the Playwright E2E tests (frontend FAT22–FAT24) in Chromium.
@@ -156,7 +156,6 @@ The body is a trade without `id` or `summary`, with executions without `id`.
 
 ## 6. Decisions
 
-- **Rebuild from scratch** (2026-12-22). The legacy app is on branch `legacy/main` and tag `legacy-v0.2.0` (`c46382a`). Its defects were audited on 2026-12-21, and each one is now prevented by an invariant or acceptance test in backend.md or frontend.md. No legacy data is kept.
 - **Local time in, UTC stored** (2026-12-21). The date check uses the offset the client sends (§3 "Time").
 - **Whole shares, price > 0** (2026-12-21).
 - **`side` as `"BUY"`/`"SELL"`** (2026-12-21), in the API, the client and the DB.
@@ -164,8 +163,8 @@ The body is a trade without `id` or `summary`, with executions without `id`.
 - **`volume` and `float` in shares** (2026-12-21).
 - **News on or before the trade date** (2026-12-21), not after the last execution.
 - **One app version via release-please** (2026-12-21). Checked: `googleapis/release-please-action` v5.0.0 (2026-04-22) is the latest major.
-- **Numbering restarts at v0.1.0** (2026-12-22). The legacy tags and releases were deleted.
-- **Stay on TypeScript** (2026-12-21). Express, Kysely and SQLite for the backend, React and Vite for the frontend. A NestJS rewrite was considered and dropped.
+- **First release is v0.1.0** (2026-12-22).
+- **Stay on TypeScript** (2026-12-21). Express, Kysely and SQLite for the backend, React and Vite for the frontend. NestJS was considered and dropped.
 - **One origin, localhost only** (2026-12-22). In development Vite proxies `/api` to Express; in production Express also serves the built frontend. The backend listens on `127.0.0.1` by default, because there's no auth.
 - **Node 26** (2026-12-22). Scheduled to become LTS in October 2026 and supported to April 2029 (nodejs.org release post for v26.0.0). That the promotion happened wasn't checked.
 - **Several trades per symbol per day** (2026-12-22): no uniqueness rule.
