@@ -48,7 +48,7 @@ CREATE TABLE trades (
   news      TEXT,
   news_time TEXT,                        -- UTC ISO 8601
   CHECK ((news IS NULL) = (news_time IS NULL))
-);
+) STRICT;
 CREATE INDEX trades_date_id ON trades (date DESC, id DESC);
 
 CREATE TABLE executions (
@@ -59,7 +59,7 @@ CREATE TABLE executions (
   order_qty  INTEGER NOT NULL CHECK (order_qty > 0),
   filled_qty INTEGER NOT NULL CHECK (filled_qty > 0 AND filled_qty <= order_qty),
   made_at    TEXT    NOT NULL            -- UTC ISO 8601
-);
+) STRICT;
 CREATE INDEX executions_trade_id ON executions (trade_id);
 ```
 
@@ -193,5 +193,6 @@ Given / When / Then, over HTTP against the real app. Each becomes at least one t
 None open.
 
 - **Schema naming** (2026-12-22): snake_case columns, and `side` as text with a `CHECK`.
+- **`STRICT` tables** (2026-12-22): without it, SQLite would store `1.5` or `'abc'` in an integer column if a write skipped validation.
 - **No service layer** (2026-12-22): handlers call the repository directly. Add one only when logic needs sharing.
 - **Keep `better-sqlite3`, not `node:sqlite`** (2026-12-22). Checked: Node's docs still mark `node:sqlite` experimental, and Kysely has no official dialect for it, only third-party packages. Revisit when either changes.
