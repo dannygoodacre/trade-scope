@@ -146,8 +146,14 @@ The body is a trade without `id` or `summary`, with executions without `id`.
 - **Workspaces:** npm workspaces `shared/`, `backend/` and `frontend/`, named `@trade-scope/*`. One spelling everywhere, including tsconfig paths and scripts.
 - **Node:** Node 26, pinned in `.nvmrc` and `engines`, used by CI, so native modules such as `better-sqlite3` are always built for the Node that runs them.
 - **Scripts:** each workspace has `lint`, `typecheck`, `test` and `build`. The root runs them with `--workspaces --if-present`, plus `format:check` (Prettier).
+- **No `any`:** applies to all three workspaces, including tests, config files and generated components.
+  - oxlint runs type-aware from one root config (`oxlint --type-aware`). `typescript/no-explicit-any` and the `no-unsafe-*` rules (`assignment`, `member-access`, `call`, `return`, `argument`) are errors, so an `any` from a library can't spread either.
+  - Take untyped values, such as `JSON.parse` and `response.json()`, as `unknown` and narrow them where they enter, normally with a `shared/` schema.
+  - If `any` is absolutely necessary, allow it on that one line with a reason: `// eslint-disable-next-line @typescript-eslint/no-explicit-any -- <why>`. The reason says why `unknown` or a real type can't work. Disabling any other rule takes the same form.
+  - CI fails on an `eslint-disable` or `oxlint-disable` comment without a `-- <why>`, and unused disables are errors (`--report-unused-disable-directives-severity=error`), so stale ones don't pile up.
+  - Root dev dependencies: `typescript` (latest major, 7), `oxlint` and `oxlint-tsgolint`.
 - **CI** (`.github/workflows/`):
-  - `ci.yml` on pull requests and pushes to `main`: `npm ci`, then lint, format check, typecheck, test, build, then the Playwright E2E tests (frontend FAT22–FAT24) in Chromium.
+  - `ci.yml` on pull requests and pushes to `main`: `npm ci`, then lint, the disable-comment reason check, format check, typecheck, test, build, then the Playwright E2E tests (frontend FAT22–FAT24) in Chromium.
   - `pr-title.yml`: the PR title must be a Conventional Commit. It is a required check.
   - `release-please.yml` on pushes to `main`: `googleapis/release-please-action@v5`.
 - **Versioning:** one version for the whole app and one root `CHANGELOG.md`. `release-please-config.json` has `release-type: node`, `include-component-in-tag: false` and `bump-minor-pre-major: true`, and its package is `"."`. `.release-please-manifest.json` starts at `{".": "0.0.0"}`, so the first release is `v0.1.0`. Workspace `package.json` files have no `version` (one version to keep in sync).
@@ -172,3 +178,5 @@ The body is a trade without `id` or `summary`, with executions without `id`.
 - **Price at most 4 decimal places** (2026-12-22): covers sub-penny fills under $1.
 - **No currency symbol** (2026-12-22): prices and P&L are plain numbers.
 - **E2E in CI on every PR** (2026-12-22).
+- **No `any` without a stated reason** (2026-12-22), enforced by oxlint and CI.
+- **TypeScript 7, linted with oxlint** (2026-12-22). Checked: `typescript-eslint` 8.77.0 requires `typescript` below 6.1.0, so ESLint would need a second, older TypeScript installed. oxlint 1.99.0 with `oxlint-tsgolint` 7.1.2000 ran the same rules on TypeScript 7.1.2 in a scratch project, and accepts the same `eslint-disable` comments.

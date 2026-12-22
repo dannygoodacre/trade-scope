@@ -25,6 +25,7 @@ The specs are the source of truth. If code and spec disagree, stop and ask which
 - Add a dependency only if it's on the component's allowed list. To add any other, ask first.
 - Don't change an invariant (`BI*`, `FI*`) or an api.md contract without updating the spec in the same change. An api.md change can break the other side too, so call it out in the PR.
 - Comments explain why, not how. Reference spec rules by their stable ID (`BI2`, `FAT14`) at the code that enforces them and in the tests that check them, alongside the reason rather than instead of it. Never reference a spec section number (`§4`): sections are renumbered when the spec is reorganised.
+- No `any` in TypeScript. Take an untyped value as `unknown` and narrow it. If `any` is absolutely necessary, put `// eslint-disable-next-line @typescript-eslint/no-explicit-any -- <why>` above it; the reason says why `unknown` or a real type can't work. Full rule in api.md, "No `any`".
 - A shortcut with a known limit gets a comment: `shortcut: <the limit>, <when to upgrade>`.
 
 ## Git
