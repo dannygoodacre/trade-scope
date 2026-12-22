@@ -16,7 +16,7 @@ In development, not yet usable.
 | Backend: trade repository (B2) | Done |
 | Backend: HTTP API (B3) | Not started |
 | Backend: config, shutdown and serving the client (B4) | Not started |
-| Frontend: app shell and API client (F1) | Not started |
+| Frontend: app shell and API client (F1) | In progress |
 | Frontend: trade list (F2) | Not started |
 | Frontend: new trade form (F3) | Not started |
 | Frontend: end-to-end and accessibility tests (F4) | Not started |
@@ -48,7 +48,7 @@ npm run dev -w backend    # http://127.0.0.1:3000
 npm run dev -w frontend   # http://localhost:5173
 ```
 
-The backend has no routes yet, so every request to it is a `404`.
+The frontend's dev server passes `/api` requests to the backend. The backend has no routes yet, so every request to it is a `404`.
 
 These run across every workspace from the root, and CI runs them on every pull request:
 

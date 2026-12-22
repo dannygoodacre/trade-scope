@@ -5,7 +5,8 @@
     "moduleResolution": "bundler",
     "lib": ["es2025", "dom", "dom.iterable"],
     "jsx": "react-jsx",
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "test", "*.ts"]
 }
