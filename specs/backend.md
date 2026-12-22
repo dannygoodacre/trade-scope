@@ -114,6 +114,7 @@ Before changing validation or storage, ask: *could a trade that breaks this be s
 shared/src/schemas.ts           Zod schemas for every rule in api.md §3
 shared/src/summary.ts           summariseTrade (big.js)
 shared/src/types.ts             Types inferred from the schemas
+shared/test/fixtures.ts         A valid trade for every workspace's tests, never built
 backend/src/server.ts           Config, startup, graceful shutdown
 backend/src/app.ts              Express app: routes, JSON parsing, error handler, static frontend in production
 backend/src/config.ts           Config schema and defaults
@@ -137,7 +138,7 @@ Each milestone ends with every acceptance test for it passing.
 
 Given / When / Then, over HTTP against the real app. Each becomes at least one test, which cites the test's ID. IDs are stable: never renumber or reuse one, and give a new test the next free number.
 
-"A valid trade" means: `date` D in the past; BUY 100 @ `"1.50"` at D 09:30:00+00:00; SELL 100 @ `"1.75"` at D 09:45:00+00:00; `order` = `filled`; symbol `AAPL`; sector `Technology`; volume 1000000; float 5000000; no news.
+"A valid trade" means: `date` D in the past; BUY 100 @ `"1.50"` at D 09:30:00+00:00; SELL 100 @ `"1.75"` at D 09:45:00+00:00; `order` = `filled`; symbol `AAPL`; sector `Information Technology`; volume 1000000; float 5000000; no news.
 
 - **BAT1. Create:** given an empty DB, when a client POSTs a valid trade, then the response is `201` with `Location: /api/trades/{id}`, and GET on that location returns the same data with `date` as `YYYY-MM-DD` and `madeAt` in UTC with `Z`.
 - **BAT2. Normalised text:** when a client POSTs symbol `" aapl "`, then it is stored as `AAPL`. Whitespace-only `symbol` or `news` is `400`. A `news` of 2001 characters is `400`; 2000 is accepted. A `sector` of `"Technology"` or `"information technology"` is `400`; `"Information Technology"` and `"Other"` are accepted.
