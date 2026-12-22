@@ -61,14 +61,14 @@ Objects are strict: an unknown field is a validation error. No field is coerced 
 - At least one BUY and at least one SELL.
 - **Closed:** Σ `filled` of BUYs = Σ `filled` of SELLs.
 - Long and short trades are both valid: the first execution may be a BUY or a SELL.
-- `news` and `newsTime` are both present or both absent.
+- `news` and `newsTime` are both set or both null. A request may leave either out, which means `null`; a response always has both.
 - Any number of trades may share a symbol and date: each round trip is its own trade.
 
 ### Time
 
 Entered and shown in the browser's local time, stored as UTC.
 
-- The client sends `madeAt` and `newsTime` as ISO 8601 **with the local offset**, e.g. `2025-07-03T14:30:00+01:00`.
+- The client sends `madeAt` and `newsTime` as ISO 8601 **with the local offset**, e.g. `2025-07-03T14:30:00+01:00`. `Z` is rejected: send `+00:00` when the offset is zero.
 - `madeAt`: the date part as sent equals `date`, and the instant is not after the server's now. This checks "on the trade's local day" without the server knowing the user's timezone.
 - `newsTime`: the date part as sent is on or before `date`, and the instant is not after the trade's last execution. News from the evening before or pre-market is allowed.
 - The server stores and returns instants in UTC with `Z` (`2025-07-03T13:30:00.000Z`), and `date` as `YYYY-MM-DD`.
@@ -178,5 +178,7 @@ The body is a trade without `id` or `summary`, with executions without `id`.
 - **Price at most 4 decimal places** (2026-12-22): covers sub-penny fills under $1.
 - **No currency symbol** (2026-12-22): prices and P&L are plain numbers.
 - **E2E in CI on every PR** (2026-12-22).
+- **`Z` rejected in requests** (2026-12-22): it normally carries the UTC date, so the date check could pass or fail wrongly.
+- **News fields may be left out of a request** (2026-12-22), meaning `null`.
 - **No `any` without a stated reason** (2026-12-22), enforced by oxlint and CI.
 - **TypeScript 7, linted with oxlint** (2026-12-22). Checked: `typescript-eslint` 8.77.0 requires `typescript` below 6.1.0, so ESLint would need a second, older TypeScript installed. oxlint 1.99.0 with `oxlint-tsgolint` 7.1.2000 ran the same rules on TypeScript 7.1.2 in a scratch project, and accepts the same `eslint-disable` comments.
