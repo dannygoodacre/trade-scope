@@ -125,7 +125,7 @@ The body is a trade without `id` or `summary`, with executions without `id`.
 
 ### GET /api/trades?page={n}&limit={n}
 
-`page` is an integer ≥ 1 (default 1); `limit` is an integer 1–100 (default 25). Anything else, including an unknown query parameter, is `400`.
+`page` is an integer ≥ 1 (default 1); `limit` is an integer 1–100 (default 25). Anything else, including an unknown or repeated query parameter, is `400`. Numbers are plain digits (`01` and `1e3` are `400`), and `page` is at most 2^53 − 1, so it can be returned exactly. Each entry in `errors` points at its parameter by name (`/limit`).
 
 ```json
 { "trades": [Trade], "totalItems": 0, "totalPages": 0, "currentPage": 1 }

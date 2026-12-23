@@ -132,7 +132,7 @@ Each milestone ends with every acceptance test for it passing.
 
 - [ ] **B1: Scaffold.** Workspaces, Node pin, scripts, CI, PR-title check and release-please (api.md §5). The `shared/` schemas and `summariseTrade` with their unit tests. Covers BAT16 and BAT17.
 - [ ] **B2: Store.** Migrations, repository functions, transactions and FK enforcement. Repository-level tests for BI7 and BI9, against the real migrations.
-- [ ] **B3: API.** The four routes, validation and the error format. Covers BI1–BI6, BI8, BI10, BAT1–BAT15 and BAT21.
+- [x] **B3: API.** The four routes, validation and the error format. Covers BI1–BI6, BI8, BI10, BAT1–BAT15 and BAT21.
 - [ ] **B4: Operable.** Config validation, graceful shutdown, serving the built frontend, and a root README covering setup, scripts and env. Covers BAT18–BAT20.
 
 ## 8. Acceptance tests
