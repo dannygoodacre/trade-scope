@@ -40,7 +40,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | `/trades/new` | New trade form |
 | `*` | Not found, with a link to `/trades` |
 
-`/trades/new` is loaded on demand, so the form's code stays out of the first route's budget (FI7). All navigation uses router links. One app shell on every route: top bar with the app name, "Trades", and a primary "New trade" button.
+`/trades/new` is loaded on demand, so the form's code stays out of the first route's budget (FI7). The page title and a loading indicator show until it arrives. If it can't be loaded, a message with a "Reload page" button takes its place, and the rest of the app keeps working. It's a reload because browsers remember a failed import and don't ask for it again. All navigation uses router links. One app shell on every route: top bar with the app name, "Trades", and a primary "New trade" button.
 
 ## 3. Trade list
 
@@ -78,6 +78,10 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | Executions | Rows of Side, Price, Order, Filled, Time (`TimeField`, `HH:mm:ss`), Remove | Two rows: BUY, then SELL |
 
 Time fields use `hourCycle={24}`, `shouldForceLeadingZeros`, and `granularity="second"` for executions.
+
+Dates are typed and shown as day, month, year with leading zeros (`03/07/2025`), whatever the browser or OS locale, in the same order as the list's `3 Jul 2025`. The calendar is in English and its weeks start on Monday. All of it comes from one fixed locale, `en-GB`, set inside the `DateField`, `DatePicker` and `TimeField` wrappers.
+
+Only the calendar stops a future date from being picked. One can still be typed, and so can a news date after the trade date: a date field is marked invalid only along with a validation message, never by itself.
 
 ### Keyboard
 

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch --conditions=source src/server.ts",
+    "dev": "node --watch --conditions=@trade-scope/source src/server.ts",
     "start": "node dist/server.js",
     "lint": "oxlint -c ../.oxlintrc.json",
     "typecheck": "tsc",

@@ -16,7 +16,7 @@ export default defineConfig({
   webServer: [
     {
       name: 'backend',
-      command: 'node --conditions=source src/server.ts',
+      command: 'node --conditions=@trade-scope/source src/server.ts',
       cwd: '../backend',
       env: { DATABASE_PATH: ':memory:' },
       url: 'http://127.0.0.1:3000/api/trades?page=1&limit=10',

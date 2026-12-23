@@ -4,12 +4,12 @@
   "type": "module",
   "exports": {
     ".": {
-      "source": "./src/index.ts",
+      "@trade-scope/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./fixtures": {
-      "source": "./test/fixtures.ts"
+      "@trade-scope/source": "./test/fixtures.ts"
     }
   },
   "scripts": {
