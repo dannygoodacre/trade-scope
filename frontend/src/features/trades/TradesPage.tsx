@@ -1,13 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router';
+import type { Trade } from '@trade-scope/shared';
+import { useRef, useState } from 'react';
+import { Link, Navigate, useOutletContext, useSearchParams } from 'react-router';
 import { ContractError, NetworkError } from '../../api/errors.ts';
 import { listTrades } from '../../api/trades.ts';
+import type { ShowToaster } from '../../app/AppShell.tsx';
 import { Button, buttonVariants } from '../../components/ui/button.tsx';
+import type { DeleteTradeDialog } from './DeleteTradeDialog.tsx';
 import { formatCount } from './format.ts';
 import { Pager } from './Pager.tsx';
 import { type Paging, readPaging, tradesUrl } from './paging.ts';
 import { TradeTable } from './TradeTable.tsx';
+
+/** The last delete asked for. It stays after the dialog closes, which needs its content while it fades out. */
+interface Deletion {
+  Dialog: typeof DeleteTradeDialog;
+  trade: Trade;
+  open: boolean;
+  /** Gets focus back, unless the trade was deleted, and its button with it. */
+  button: HTMLElement | null;
+}
 
 export function TradesPage() {
   const [params] = useSearchParams();
@@ -25,13 +37,27 @@ function TradeList({ page, limit }: Paging) {
     // FAT3: rows stay until the next ones arrive. A page without any has nothing to keep, only a message about itself.
     placeholderData: (previous) => (previous?.trades.length ? previous : undefined),
   });
+  const showToaster = useOutletContext<ShowToaster>();
+  const [deletion, setDeletion] = useState<Deletion>();
+  const [deletedFrom, setDeletedFrom] = useState<number>();
+  // FAT7: the page's last trade was just deleted.
+  const emptied = data?.trades.length === 0 && page > 1 && page === deletedFrom;
   // A refetch in the background isn't announced, unless it's the user's retry.
-  const loading = isFetching && (!data || isPlaceholderData || error !== null);
+  const loading = emptied || (isFetching && (!data || isPlaceholderData || error !== null));
 
   const retry = () => {
     // The button goes away when the retry works, which would drop keyboard focus.
     heading.current?.focus();
     void refetch();
+  };
+
+  const askToDelete = async (trade: Trade, button: HTMLElement) => {
+    const [{ DeleteTradeDialog: Dialog }, { Toaster }] = await Promise.all([
+      import('./DeleteTradeDialog.tsx'),
+      import('../../components/ui/sonner.tsx'),
+    ]);
+    showToaster(<Toaster />);
+    setDeletion({ Dialog, trade, open: true, button });
   };
 
   return (
@@ -76,8 +102,11 @@ function TradeList({ page, limit }: Paging) {
 
       <div aria-busy={loading}>
         {data &&
-          (data.trades.length > 0 ? (
-            <TradeTable trades={data.trades} />
+          (emptied ? (
+            // Replaces, so Back doesn't return to a page that no longer exists.
+            <Navigate to={tradesUrl({ page: page - 1, limit })} replace />
+          ) : data.trades.length > 0 ? (
+            <TradeTable trades={data.trades} onDelete={askToDelete} />
           ) : data.totalItems === 0 ? (
             <Notice text='No trades yet' link='Add your first trade' to='/trades/new' />
           ) : (
@@ -88,6 +117,19 @@ function TradeList({ page, limit }: Paging) {
             />
           ))}
       </div>
+
+      {/* Outside the table: a click in a portal bubbles through its React parents, so in a row it would toggle it. */}
+      {deletion && (
+        <deletion.Dialog
+          trade={deletion.trade}
+          open={deletion.open}
+          onClose={(deleted) => {
+            if (deleted) setDeletedFrom(page);
+            setDeletion({ ...deletion, open: false, button: deleted ? null : deletion.button });
+          }}
+          finalFocus={() => (deletion.button?.isConnected ? deletion.button : heading.current)}
+        />
+      )}
     </>
   );
 }

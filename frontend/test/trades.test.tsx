@@ -4,7 +4,7 @@ import { savedTrade } from '@trade-scope/shared/fixtures';
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { formatDate, formatDateTime, formatPnl, formatTime } from '../src/features/trades/format.ts';
+import { formatDate, formatDateTime, formatPnl, formatTime, tradeName } from '../src/features/trades/format.ts';
 import { open } from './open.tsx';
 
 const server = setupServer();
@@ -65,14 +65,13 @@ describe('formats', () => {
   });
 
   test.each([
-    ['America/New_York', '05:30:07', [2025, 6, 2], '20:15:00'],
-    ['Asia/Tokyo', '18:30:07', [2025, 6, 3], '09:15:00'],
-  ] as const)('FI6: under %s, dates stay on their day and times are local', (zone, time, [y, m, d], newsTime) => {
+    ['America/New_York', '05:30:07', '2 Jul 2025 20:15:00'],
+    ['Asia/Tokyo', '18:30:07', '3 Jul 2025 09:15:00'],
+  ])('FI6: under %s, dates stay on their day and times are local', (zone, time, newsTime) => {
     vi.stubEnv('TZ', zone);
-    const short = (date: Date) => date.toLocaleDateString(undefined, { dateStyle: 'short' });
-    expect(formatDate('2025-07-03')).toBe(short(new Date(2025, 6, 3)));
+    expect(formatDate('2025-07-03')).toBe('3 Jul 2025');
     expect(formatTime('2025-07-03T09:30:07.000Z')).toBe(time);
-    expect(formatDateTime('2025-07-03T00:15:00.000Z')).toBe(`${short(new Date(y, m, d))} ${newsTime}`);
+    expect(formatDateTime('2025-07-03T00:15:00.000Z')).toBe(newsTime);
   });
 
   test('FI6: midnight is 00, not 24', () => {
@@ -323,5 +322,176 @@ describe('empty and error', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(screen.getByRole('cell', { name: 'AAPL' })).toBeTruthy();
+  });
+});
+
+describe('delete', () => {
+  const dialogModule = '../src/features/trades/DeleteTradeDialog.tsx';
+  const button = (name: string) => screen.getByRole('button', { name });
+  const heading = () => screen.getByRole('heading', { name: 'Trades' });
+  const dialog = () => screen.queryByRole('alertdialog');
+
+  let deletes: string[] = [];
+  /** Answers delete requests with `respond`, and records the ids. */
+  const answerDelete = (respond: () => Response | Promise<Response>) =>
+    server.use(
+      http.delete('/api/trades/:id', ({ params }) => {
+        deletes.push(String(params['id']));
+        return respond();
+      }),
+    );
+  const deleted = () => new HttpResponse(null, { status: 204 });
+  beforeEach(() => {
+    deletes = [];
+  });
+
+  /** Opens the row and its dialog. Returns the row's button. */
+  const ask = async (trade: Trade) => {
+    fireEvent.click(await screen.findByRole('button', { name: `Details of ${tradeName(trade)}` }));
+    const trigger = button(`Delete trade ${tradeName(trade)}`);
+    fireEvent.click(trigger);
+    await screen.findByRole('alertdialog');
+    return trigger;
+  };
+  const confirm = () => fireEvent.click(button('Delete trade'));
+
+  // First, because a module that has loaded once isn't loaded again.
+  test('FI7: if the dialog cannot be loaded, the row says so', async () => {
+    vi.doMock(dialogModule, () => {
+      throw new Error('not reachable');
+    });
+    answer(() => pageOf([savedTrade]));
+    open('/trades');
+    fireEvent.click(await screen.findByRole('button', { name: /^Details of AAPL/ }));
+    fireEvent.click(button(`Delete trade ${tradeName(savedTrade)}`));
+    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't open the delete dialog.");
+    vi.doUnmock(dialogModule);
+
+    fireEvent.click(button(`Delete trade ${tradeName(savedTrade)}`));
+    expect(await screen.findByRole('alertdialog')).toBeTruthy();
+    expect(screen.queryByText(/Couldn't open/)).toBeNull();
+  });
+
+  test('FAT6, FI8: the dialog names the trade; Cancel and Escape send nothing and give focus back', async () => {
+    answer(() => pageOf([savedTrade]));
+    answerDelete(deleted);
+    open('/trades');
+    const trigger = await ask(savedTrade);
+    expect(screen.getByRole('alertdialog', { name: `Delete ${tradeName(savedTrade)}?` })).toBeTruthy();
+    expect(document.getElementById(dialog()?.getAttribute('aria-describedby') ?? '')?.textContent).toContain('undone');
+
+    // A click in the dialog must not reach the row, which would close it.
+    fireEvent.click(screen.getByText(/undone/));
+    fireEvent.click(button('Cancel'));
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(await screen.findByRole('alertdialog'), { key: 'Escape' });
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(deletes).toEqual([]);
+    expect(requests).toHaveLength(1);
+  });
+
+  test('FAT6, FI4: confirming twice sends one DELETE; then the list refetches, a toast shows and focus moves on', async () => {
+    const other = { ...savedTrade, id: 2, symbol: 'MSFT' };
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    answer(() => pageOf([savedTrade, other]));
+    answerDelete(async () => {
+      await held;
+      return deleted();
+    });
+    open('/trades');
+    await ask(savedTrade);
+    const confirmButton = button('Delete trade');
+    confirmButton.focus();
+    confirm();
+    fireEvent.click(confirmButton);
+    expect(confirmButton.textContent).toBe('Deleting…');
+    expect(document.activeElement).toBe(confirmButton);
+    fireEvent.keyDown(confirmButton, { key: 'Escape' });
+    expect(dialog()).toBeTruthy();
+
+    // The refetch fails: the deleted trade must not stay on screen even then.
+    answer(serverError);
+    release();
+    expect(await screen.findByText(`Deleted ${tradeName(savedTrade)}.`)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'AAPL' })).toBeNull());
+    expect(screen.getByRole('cell', { name: 'MSFT' })).toBeTruthy();
+    await screen.findByText(/may be out of date/);
+    expect(deletes).toEqual(['1']);
+    expect(requests.length).toBeGreaterThan(1);
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
+  test('FAT7: deleting the only row on page 3 goes to page 2, and never says page 3 is empty', async () => {
+    const all = Array.from({ length: 21 }, (_, i): Trade => ({ ...savedTrade, id: i + 1, symbol: `T${i + 1}` }));
+    answer((page, limit) => pageOf(all.slice((page - 1) * limit, page * limit), all.length, page, limit));
+    answerDelete(() => {
+      all.pop();
+      return deleted();
+    });
+    const { router } = open('/trades?page=3&limit=10');
+    await ask({ ...savedTrade, symbol: 'T21' });
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => seen.push(document.body.textContent));
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    confirm();
+    await rowOf('T20');
+    observer.disconnect();
+
+    expect(seen.join()).not.toMatch(/no trades/i);
+    expect(router.state.location.search).toBe('?page=2&limit=10');
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
+  test('FAT7: deleting the only trade ends on "No trades yet"', async () => {
+    let trades = [savedTrade];
+    answer(() => pageOf(trades));
+    answerDelete(() => {
+      trades = [];
+      return deleted();
+    });
+    open('/trades');
+    await ask(savedTrade);
+    confirm();
+    expect(await screen.findByText('No trades yet')).toBeTruthy();
+  });
+
+  test.each([
+    ['a 500', serverError, `The server couldn't delete ${tradeName(savedTrade)}.`],
+    ['no response', () => HttpResponse.error(), `${tradeName(savedTrade)} may not have been deleted`],
+  ])('FAT6: after %s the row stays, a toast says so, and the button can be used again', async (_, respond, message) => {
+    answer(() => pageOf([savedTrade]));
+    answerDelete(respond);
+    open('/trades');
+    const trigger = await ask(savedTrade);
+    confirm();
+    expect(await screen.findByText(message, { exact: false })).toBeTruthy();
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    // A request that got no answer may still have worked, so the list is asked again.
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(screen.getByRole('cell', { name: 'AAPL' })).toBeTruthy();
+    expect(deletes).toEqual(['1']);
+  });
+
+  test('FAT6, FI4: a 404 means it was already deleted, so the row goes away', async () => {
+    let trades = [savedTrade];
+    answer(() => pageOf(trades));
+    answerDelete(() => new HttpResponse(null, { status: 404 }));
+    open('/trades');
+    await ask(savedTrade);
+    trades = [];
+    confirm();
+    expect(await screen.findByText(`${tradeName(savedTrade)} was already deleted.`)).toBeTruthy();
+    expect(await screen.findByText('No trades yet')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
   });
 });

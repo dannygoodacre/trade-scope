@@ -62,7 +62,7 @@ These run across every workspace from the root, and CI runs them on every pull r
 | `npm test` | Runs the tests with Vitest |
 | `npm run build` | Builds for production |
 
-After a build, `npm run size -w frontend` checks that the client's JavaScript and CSS are within their size budget. CI runs it too.
+After a build, `npm run size -w frontend` checks that the JavaScript and CSS the first page loads are within their size budget. CI runs it too.
 
 `shared/` is read from source in development and tests, so you never need to build it first.
 

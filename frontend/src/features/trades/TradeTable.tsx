@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { Fragment, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table.tsx';
-import { formatCount, formatDate, formatDateTime, formatPnl, formatTime, isZero } from './format.ts';
+import { formatCount, formatDate, formatDateTime, formatPnl, formatTime, isZero, tradeName } from './format.ts';
 
 const NUMERIC = 'text-right tabular-nums';
 
@@ -26,7 +26,10 @@ function GrossPnl({ value }: { value: string }) {
   return <span className={colour}>{formatPnl(value)}</span>;
 }
 
-export function TradeTable({ trades }: { trades: Trade[] }) {
+/** Opens the confirm dialog. Rejects if its code can't be loaded. */
+type OnDelete = (trade: Trade, button: HTMLElement) => Promise<void>;
+
+export function TradeTable({ trades, onDelete }: { trades: Trade[]; onDelete: OnDelete }) {
   // By trade, not by position, so an open row stays with its trade when a refetch or another page moves the rows.
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const toggle = (id: number) => setOpen((ids) => ids.symmetricDifference(new Set([id])));
@@ -70,7 +73,7 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
                     <Button
                       variant='ghost'
                       size='icon-sm'
-                      aria-label={`Details of ${trade.symbol}, ${formatDate(trade.date)}`}
+                      aria-label={`Details of ${tradeName(trade)}`}
                       aria-expanded={expanded}
                       aria-controls={detailsId}
                       onClick={(event) => {
@@ -91,7 +94,7 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
                 {expanded && (
                   <TableRow id={detailsId} className='hover:bg-transparent'>
                     <TableCell colSpan={columns.length + 1} className='p-0 whitespace-normal'>
-                      <TradeDetails trade={trade} />
+                      <TradeDetails trade={trade} onDelete={onDelete} />
                     </TableCell>
                   </TableRow>
                 )}
@@ -104,10 +107,10 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
   );
 }
 
-function TradeDetails({ trade }: { trade: Trade }) {
+function TradeDetails({ trade, onDelete }: { trade: Trade; onDelete: OnDelete }) {
   return (
     <div className='sticky left-0 flex w-[100cqw] flex-col gap-4 bg-background px-2 py-3 sm:pl-9'>
-      <Table aria-label={`Executions of ${trade.symbol}, ${formatDate(trade.date)}`} className='max-w-lg'>
+      <Table aria-label={`Executions of ${tradeName(trade)}`} className='max-w-lg'>
         <TableHeader>
           <TableRow className='hover:bg-transparent'>
             {['Time', 'Side', 'Price', 'Order', 'Filled'].map((name, i) => (
@@ -142,6 +145,37 @@ function TradeDetails({ trade }: { trade: Trade }) {
           </p>
           <p className='wrap-anywhere whitespace-pre-wrap'>{trade.news}</p>
         </div>
+      )}
+      <DeleteButton trade={trade} onDelete={onDelete} />
+    </div>
+  );
+}
+
+function DeleteButton({ trade, onDelete }: { trade: Trade; onDelete: OnDelete }) {
+  const [failed, setFailed] = useState(false);
+  const click = async (button: HTMLElement) => {
+    setFailed(false);
+    try {
+      await onDelete(trade, button);
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <div className='flex flex-wrap items-center gap-3 px-2'>
+      <Button
+        variant='destructive'
+        size='sm'
+        aria-label={`Delete trade ${tradeName(trade)}`}
+        onClick={(event) => void click(event.currentTarget)}
+      >
+        Delete trade
+      </Button>
+      {/* Here, not in a toast: the toaster is loaded on demand too. */}
+      {failed && (
+        <p role='alert'>
+          Couldn&apos;t open the delete dialog. Check that the server&apos;s running, then reload the page.
+        </p>
       )}
     </div>
   );

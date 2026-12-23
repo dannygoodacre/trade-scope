@@ -1,9 +1,15 @@
+import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { buttonVariants } from '../components/ui/button.tsx';
 
 const navLink = 'text-muted-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground';
 
+/** The outlet's context. A page calls it with the toaster, which it loads on demand (FI7), before its first toast. */
+export type ShowToaster = (toaster: React.ReactNode) => void;
+
 export function AppShell() {
+  // Here, not in the page, so a toast outlives a change of route.
+  const [toaster, setToaster] = useState<React.ReactNode>(null);
   return (
     <>
       <header className='border-b bg-card'>
@@ -21,8 +27,9 @@ export function AppShell() {
         </div>
       </header>
       <main className='mx-auto max-w-7xl px-4 py-6'>
-        <Outlet />
+        <Outlet context={setToaster satisfies ShowToaster} />
       </main>
+      {toaster}
     </>
   );
 }
