@@ -25,7 +25,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 - Run npm commands from `frontend/` (or the root with `-w @trade-scope/frontend`).
 - Before calling a task done: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass, and the bundle is within budget (FI7; `npm run size`, after a build).
 - Set up shadcn with `npx shadcn@latest init -t vite -b base -p nova --no-monorepo -y < /dev/null`. Without `-p` and a closed stdin it waits on a prompt.
-- Add only the components used: `button input select table card badge toggle-group field dialog dropdown-menu sonner`.
+- Add only the components used: `button input select table card badge toggle-group field alert-dialog sonner`.
 - Generated code in `src/components/ui/` is ours once added. Lint and format it like the rest, and give a reason in the commit for any hand edit.
 - Component tests mock the API with MSW. E2E tests run against the real backend with a temp DB, in CI on every PR.
 
@@ -53,7 +53,13 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
   - Past the last page: "There are no trades on page 99.", with a link to the last page.
   - Request failed: an error message with Retry, never "No trades". If only a refetch of the page on screen failed, its rows stay, with a warning that they may be out of date.
 - **Expanded row:** clicking anywhere on a row opens or closes it, except when the click ends a text selection. The toggle button does the same for the keyboard. It shows the executions in API order (Time, Side, Price, Order, Filled), plus news and its time if present. An open row stays open across refetches and page changes until the user leaves the screen.
-- **Delete:** row menu → a confirm dialog naming the symbol and date → DELETE → the list refetches and a toast confirms. Deleting the last row on a page goes to the previous page.
+- **Delete:** a "Delete trade" button in the expanded row, below the executions and news → a confirm dialog naming the symbol and date → DELETE → the list refetches and a toast confirms. Deleting the last row on a page goes to the previous page, replacing the history entry.
+  - Cancel and Escape send nothing. Clicking outside the dialog doesn't close it. While the request is pending the dialog stays open, shows progress and can't be closed, because closing it would look like cancelling.
+  - The deleted trade leaves the screen at once, even if the refetch fails.
+  - Focus returns to the "Delete trade" button after a cancel or a failure, and goes to the page heading after a delete.
+  - Error status: the dialog closes, the row stays and an error toast says so. No usable answer: the toast says the trade may not have been deleted. The list refetches after either, because the server may have deleted it.
+  - `404`: the trade is already gone, so its row goes away as after a delete, and the toast says it was already deleted.
+  - The dialog and the toaster are loaded on the first click (FI7). If that fails, a message appears next to the button.
 
 ## 4. New trade form
 
@@ -131,8 +137,8 @@ Beside the executions table: shares bought, shares sold, net position, direction
 ## 7. Project layout
 
 ```
-frontend/src/main.tsx              Entry: QueryClient (module scope), router, toaster
-frontend/src/app/                  App shell, routes, not-found
+frontend/src/main.tsx              Entry: QueryClient (module scope), router
+frontend/src/app/                  App shell (holds the toaster), routes, not-found
 frontend/src/api/                  Typed fetch client and Problem Details parsing
 frontend/src/features/trades/      List: table, pager, expanded row, delete dialog
 frontend/src/features/new-trade/   Form: fields, executions grid, live summary, error mapping
@@ -153,7 +159,7 @@ Each one needs at least one test, which cites the invariant's ID. IDs are stable
 - **FI4.** After a create or delete succeeds, no screen shows the stale list.
 - **FI5.** A failed submit never loses user input.
 - **FI6.** Every time shown or sent is local time with its offset. A time field behaves the same whatever the OS locale.
-- **FI7.** The first route's JS + CSS stays within **180 kB gzip**, checked by `size-limit` in CI.
+- **FI7.** The first route's JS + CSS stays within **180 kB gzip**, checked by `size-limit` in CI. It counts the files `index.html` loads, not chunks loaded on demand.
 - **FI8.** Every control has an accessible name and works by keyboard, and axe reports no violations on any screen.
 
 ## 9. Milestones
@@ -206,3 +212,5 @@ None open.
 - **Bundle budget 180 kB gzip** (2026-12-22), set from the spike's measured 172 kB.
 - **No TanStack Table** (2026-12-22): the list only needs columns and which rows are open, which plain React covers. The library took about 10 kB of the first route's budget.
 - **New trade form loaded on demand** (2026-12-22): React Aria is large and only the form needs it.
+- **A delete button in the opened row, not a row menu** (2026-12-23): one action doesn't need a menu, and the menu component alone is about 26 kB.
+- **Delete dialog and toasts loaded on demand** (2026-12-23): together they're about 28 kB, which the first route's budget doesn't have room for.
