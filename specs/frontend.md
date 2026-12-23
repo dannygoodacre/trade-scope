@@ -168,8 +168,8 @@ Each one needs at least one test, which cites the invariant's ID. IDs are stable
 
 Each milestone ends with every acceptance test for it passing.
 
-- [ ] **F1: Shell.** Tailwind, shadcn, tokens, app shell, routes, not found, API client, bundle budget in CI. Covers FAT1 and FI7.
-- [ ] **F2: Trade list.** Table, URL paging, states, expanded row, delete. Covers FAT2–FAT7.
+- [x] **F1: Shell.** Tailwind, shadcn, tokens, app shell, routes, not found, API client, bundle budget in CI. Covers FAT1 and FI7.
+- [x] **F2: Trade list.** Table, URL paging, states, expanded row, delete. Covers FAT2–FAT7.
 - [ ] **F3: New trade.** Fields, executions grid, keyboard, validation, submit, live summary. Includes the human timing check (§6). Covers FAT8–FAT21.
 - [ ] **F4: Hardening.** The full create-to-delete journey against the production build, and a last axe and keyboard-only pass on every screen. Covers FAT22–FAT24.
 
