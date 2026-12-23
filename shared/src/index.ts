@@ -4,6 +4,7 @@ export {
   problemSchema,
   SECTORS,
   SIDES,
+  tradePageQuerySchema,
   tradePageSchema,
   tradeSchema,
 } from './schemas.ts';

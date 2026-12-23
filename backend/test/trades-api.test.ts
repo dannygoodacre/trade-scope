@@ -1,4 +1,11 @@
-import { createdTradeSchema, type NewTrade, problemSchema, tradeSchema } from '@trade-scope/shared';
+import {
+  createdTradeSchema,
+  type NewTrade,
+  problemSchema,
+  summariseTrade,
+  tradePageSchema,
+  tradeSchema,
+} from '@trade-scope/shared';
 import { savedTrade, validTrade } from '@trade-scope/shared/fixtures';
 import { type Kysely, sql } from 'kysely';
 import request, { type Response } from 'supertest';
@@ -15,6 +22,13 @@ const withSell = (fields: object) => withTrade({ executions: [buy, { ...sell, ..
 const post = (db: Kysely<Database>, body: object) => request(createApp(db)).post('/api/trades').send(body);
 const get = (db: Kysely<Database>, id: number | string) => request(createApp(db)).get(`/api/trades/${id}`);
 const body = (response: Response) => JSON.parse(response.text) as unknown;
+const remove = (db: Kysely<Database>, id: number | string) => request(createApp(db)).delete(`/api/trades/${id}`);
+
+async function list(db: Kysely<Database>, query = '') {
+  const response = await request(createApp(db)).get(`/api/trades${query}`);
+  expect(response.status, response.text).toBe(200);
+  return tradePageSchema.parse(body(response));
+}
 
 /** Posts a trade that must be accepted, and reads it back from its `Location`. */
 async function create(db: Kysely<Database>, trade: object) {
@@ -252,11 +266,122 @@ test('BAT10, BI7: a failed execution insert leaves no trade, and the 500 leaks n
   await expect(rowCounts(db)).resolves.toEqual([0, 0]);
 });
 
-// The list half of BAT21 needs GET /api/trades (#22).
-test('BAT21: two trades in one symbol on one date are both created', async ({ db }) => {
+test('BAT21: two trades in one symbol on one date are both created and listed', async ({ db }) => {
   const first = await create(db, validTrade);
   const second = await create(db, validTrade);
   expect(second.id).not.toBe(first.id);
+  await expect(list(db)).resolves.toMatchObject({ trades: [second, first], totalItems: 2 });
+});
+
+describe('BAT11, BI9: list', () => {
+  test('no trades is an empty first page', async ({ db }) => {
+    await expect(list(db)).resolves.toStrictEqual({ trades: [], totalItems: 0, totalPages: 0, currentPage: 1 });
+  });
+
+  test('30 trades are paged, 25 to a page by default', async ({ db }) => {
+    for (let i = 0; i < 30; i++) await create(db, validTrade);
+    await expect(list(db)).resolves.toMatchObject({ totalItems: 30, totalPages: 2, currentPage: 1 });
+    expect((await list(db)).trades).toHaveLength(25);
+    const second = await list(db, '?page=2&limit=25');
+    expect(second).toMatchObject({ totalItems: 30, totalPages: 2, currentPage: 2 });
+    expect(second.trades).toHaveLength(5);
+    expect((await list(db, '?limit=100')).trades).toHaveLength(30);
+  });
+
+  test('trades on one date are each on one page, by id descending', async ({ db }) => {
+    for (let i = 0; i < 3; i++) await create(db, validTrade);
+    const pages = await Promise.all([1, 2, 3].map((page) => list(db, `?page=${page}&limit=1`)));
+    expect(pages.map((p) => p.trades.map((t) => t.id))).toEqual([[3], [2], [1]]);
+  });
+
+  test('a later date comes first, whatever the id', async ({ db }) => {
+    await create(db, validTrade);
+    const executions = [
+      { ...buy, madeAt: '2025-07-02T09:30:00+00:00' },
+      { ...sell, madeAt: '2025-07-02T09:45:00+00:00' },
+    ];
+    await create(db, withTrade({ date: '2025-07-02', executions }));
+    expect((await list(db)).trades.map((t) => t.id)).toEqual([1, 2]);
+  });
+
+  test('executions inserted out of time order are returned by madeAt', async ({ db }) => {
+    await create(db, withTrade({ executions: [sell, buy] }));
+    const { trades } = await list(db);
+    expect(trades[0]?.executions.map((e) => e.side)).toEqual(['BUY', 'SELL']);
+  });
+
+  test.for([99, Number.MAX_SAFE_INTEGER])('page %s, past the end, is empty', async (page, { db }) => {
+    await create(db, validTrade);
+    await expect(list(db, `?page=${page}&limit=100`)).resolves.toStrictEqual({
+      trades: [],
+      totalItems: 1,
+      totalPages: 1,
+      currentPage: page,
+    });
+  });
+
+  test('BAT14, BI8: every listed trade has the summary of its own executions', async ({ db }) => {
+    await create(db, validTrade);
+    await create(db, withSell({ price: '1.25' }));
+    const { trades } = await list(db);
+    expect(trades.map((t) => t.summary)).toEqual(trades.map((t) => summariseTrade(t.executions)));
+    expect(trades.map((t) => t.summary.grossPnl)).toEqual(['-25.00', '25.00']);
+  });
+});
+
+describe('BAT12: list parameters', () => {
+  test.for<[string, string]>([
+    ['limit=0', '/limit'],
+    ['limit=101', '/limit'],
+    ['page=0', '/page'],
+    ['page=abc', '/page'],
+    ['page=', '/page'],
+    ['page', '/page'],
+    ['page=-1', '/page'],
+    ['page=1.5', '/page'],
+    ['page=01', '/page'],
+    ['page=1e3', '/page'],
+    ['page=0x1', '/page'],
+    ['page=%201', '/page'],
+    ['page=%2B1', '/page'],
+    ['page=9007199254740993', '/page'],
+    [`page=${'1'.repeat(400)}`, '/page'],
+    ['page=1&page=1', '/page'],
+    ['limit=10&limit=10', '/limit'],
+    ['page[]=1', '/page[]'],
+    ['foo=1', '/foo'],
+    ['__proto__=1', '/__proto__'],
+  ])('%s is 400', async ([query, pointer], { db }) => {
+    const { errors } = problem(await request(createApp(db)).get(`/api/trades?${query}`), 400);
+    expect(errors?.map((error) => error.pointer)).toEqual([pointer]);
+  });
+
+  test('every bad parameter is reported', async ({ db }) => {
+    const { errors } = problem(await request(createApp(db)).get('/api/trades?page=0&foo=1'), 400);
+    expect(errors?.map((error) => error.pointer)).toEqual(['/page', '/foo']);
+  });
+});
+
+describe('BAT13, BI7: delete', () => {
+  test('a deleted trade and its executions are gone, and another is kept', async ({ db }) => {
+    await create(db, validTrade);
+    await create(db, validTrade);
+    const deleted = await remove(db, 1);
+    expect(deleted.status).toBe(204);
+    expect(deleted.text).toBe('');
+    problem(await get(db, 1), 404);
+    await expect(db.selectFrom('executions').select('tradeId').execute()).resolves.toEqual([
+      { tradeId: 2 },
+      { tradeId: 2 },
+    ]);
+    expect(problem(await remove(db, 1), 404).detail).toBe('No such trade');
+  });
+
+  test.for(['abc', '0', '01', '1e3'])('the id %s is 400, and nothing is deleted', async (id, { db }) => {
+    await create(db, validTrade);
+    problem(await remove(db, id), 400);
+    await expect(rowCounts(db)).resolves.toEqual([1, 2]);
+  });
 });
 
 describe('BAT13: get by id', () => {
@@ -276,11 +401,11 @@ describe('BAT13: get by id', () => {
   );
 });
 
-test.for<[string, 'put' | 'get', string, string]>([
-  ['the collection', 'get', '/api/trades', 'POST'],
-  ['a trade', 'put', '/api/trades/1', 'GET'],
-])('a wrong method on %s is 405', async ([, method, path, allow], { db }) => {
-  const response = await request(createApp(db))[method](path);
+test.for<[string, string, string]>([
+  ['the collection', '/api/trades', 'GET, POST'],
+  ['a trade', '/api/trades/1', 'GET, DELETE'],
+])('BAT15: a wrong method on %s is 405', async ([, path, allow], { db }) => {
+  const response = await request(createApp(db)).put(path);
   problem(response, 405);
   expect(response.headers.allow).toBe(allow);
 });

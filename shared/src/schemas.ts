@@ -91,17 +91,20 @@ const readable = z.object({
 
 const datePart = (sent: string) => sent.slice(0, 10);
 
+// Zod puts an unknown field's issue on its parent object; move it to the field itself.
+function pointAtUnknownKeys(ctx: z.core.$RefinementCtx) {
+  const issues = ctx.issues.splice(0);
+  for (const issue of issues) {
+    if (issue.code !== 'unrecognized_keys') ctx.issues.push(issue);
+    else for (const key of issue.keys) ctx.issues.push({ ...issue, keys: [key], path: [...(issue.path ?? []), key] });
+  }
+}
+
 /** A trade as sent to `POST /api/trades`. `now` is the latest instant an execution may have. */
 export const newTradeSchema = (now: Date) =>
   newTrade.superRefine(
     (value, ctx) => {
-      // Zod puts an unknown field's issue on its parent object; move it to the field itself.
-      const issues = ctx.issues.splice(0);
-      for (const issue of issues) {
-        if (issue.code !== 'unrecognized_keys') ctx.issues.push(issue);
-        else
-          for (const key of issue.keys) ctx.issues.push({ ...issue, keys: [key], path: [...(issue.path ?? []), key] });
-      }
+      pointAtUnknownKeys(ctx);
 
       const trade = readable.safeParse(value).data;
       if (!trade) return;
@@ -155,6 +158,27 @@ export const newTradeSchema = (now: Date) =>
     // Without this, Zod skips every cross-field rule as soon as one field has the wrong type.
     { when: () => true },
   );
+
+// Query values are text. Plain digits only, because Number() also reads "1e3", "0x1" and " 1". A repeated parameter
+// arrives as an array, so it fails too. Past the safe integers a number rounds, and couldn't be echoed back exactly.
+const queryNumber = (message: string, max = Number.MAX_SAFE_INTEGER) =>
+  z
+    .string(message)
+    .regex(/^[1-9]\d*$/, message)
+    .transform(Number)
+    .refine((n) => n <= max, message);
+
+/** The query of `GET /api/trades`. */
+export const tradePageQuerySchema = z
+  .strictObject(
+    {
+      page: queryNumber('Page must be a whole number of 1 or more').default(1),
+      limit: queryNumber('Limit must be a whole number from 1 to 100', 100).default(25),
+    },
+    { error: objectErrors },
+  )
+  // `when`, so unknown parameters are pointed at even if another one is invalid.
+  .superRefine((_query, ctx) => pointAtUnknownKeys(ctx), { when: () => true });
 
 // Responses. They're strict like requests, so a field one side adds or renames alone fails loudly. Nothing is
 // transformed (FI2 shows what the API returned), and the cross-field write rules aren't repeated: the data is stored.
