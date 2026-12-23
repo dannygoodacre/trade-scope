@@ -71,6 +71,7 @@ Entered and shown in the browser's local time, stored as UTC.
 - The client sends `madeAt` and `newsTime` as ISO 8601 **with the local offset**, e.g. `2025-07-03T14:30:00+01:00`. `Z` is rejected: send `+00:00` when the offset is zero.
 - `madeAt`: the date part as sent equals `date`, and the instant is not after the server's now. This checks "on the trade's local day" without the server knowing the user's timezone.
 - `newsTime`: the date part as sent is on or before `date`, and the instant is not after the trade's last execution. News from the evening before or pre-market is allowed.
+- `madeAt` and `newsTime` must fall within the years 0000 to 9999 in UTC.
 - The server stores and returns instants in UTC with `Z` (`2025-07-03T13:30:00.000Z`), and `date` as `YYYY-MM-DD`.
 - **Known limit:** viewed from a different timezone, times near midnight can appear on a neighbouring date. Accepted for one user.
 

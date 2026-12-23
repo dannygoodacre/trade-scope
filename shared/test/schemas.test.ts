@@ -230,6 +230,20 @@ describe("BI4: executions are on the trade's local date and not in the future", 
   ])('madeAt %j is rejected: it needs a real date, seconds and an offset', (madeAt) => {
     expect(pointers(withBuy({ madeAt }))).toEqual(['/executions/0/madeAt']);
   });
+
+  test.each(['0000-01-01T00:00:00+00:01', '9999-12-31T23:59:00-00:01'])(
+    '%s is rejected, as it has no four-digit year in UTC',
+    (time) => {
+      const message = 'Must be within the years 0000 to 9999 in UTC';
+      expect(issues(withBuy({ madeAt: time }))).toEqual([`/executions/0/madeAt: ${message}`]);
+      expect(issues(withTrade({ news: 'x', newsTime: time }))).toEqual([`/newsTime: ${message}`]);
+    },
+  );
+
+  test.each(['0000-01-01T01:00:00+01:00', '9999-12-31T22:59:59-01:00'])('%s is within the years in UTC', (madeAt) => {
+    const date = madeAt.slice(0, 10);
+    expect(issues(at(date, madeAt, madeAt), new Date('+010000-01-02T00:00:00Z'))).toEqual([]);
+  });
 });
 
 describe('BI5: news and its time', () => {
