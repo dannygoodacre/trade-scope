@@ -12,5 +12,6 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
-  test: { environment: 'jsdom' },
+  // Not e2e/, whose tests are Playwright's.
+  test: { environment: 'jsdom', dir: 'test' },
 });

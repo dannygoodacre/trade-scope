@@ -64,6 +64,16 @@ These run across every workspace from the root, and CI runs them on every pull r
 
 After a build, `npm run size -w frontend` checks that the JavaScript and CSS the first page loads are within their size budget. CI runs it too.
 
+The browser tests run in Chromium, against the real backend with an empty in-memory database:
+
+```sh
+npx -w frontend playwright install chromium --only-shell   # once, and after a Playwright update
+npm run e2e -w frontend
+npx -w frontend playwright show-report   # every step, with the page as it was
+```
+
+They need ports 3000 and 5173, so stop the dev servers first. They refuse to run against a server that's already up, because they delete every trade. When they fail in CI, the report is attached to the run.
+
 `shared/` is read from source in development and tests, so you never need to build it first.
 
 ## Contributing

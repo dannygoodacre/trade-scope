@@ -14,7 +14,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 | API at relative `/api`; Vite proxies it to Express in development | Same origin as the backend (api.md §6), so no CORS and no API URL setting |
 | Sonner for toasts, lucide for icons | What shadcn uses |
 | Validation and summary from `shared/` | Same rules as the API (api.md §3) |
-| Vitest + Testing Library + MSW; Playwright + axe | Component tests without a server; E2E and accessibility checks in a real browser |
+| Vitest + Testing Library + MSW; Playwright + axe | Component tests without a server; browser tests and accessibility checks in a real browser |
 
 **Allowed dependencies.**
 - Runtime: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `@base-ui/react`, `react-aria-components`, `@internationalized/date`, `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `@fontsource-variable/ibm-plex-sans`, `class-variance-authority`, `cn`, `lucide-react`, `sonner`, `zod`, `big.js`.
@@ -27,7 +27,9 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 - Set up shadcn with `npx shadcn@latest init -t vite -b base -p nova --no-monorepo -y < /dev/null`. Without `-p` and a closed stdin it waits on a prompt.
 - Add only the components used: `button input select table card badge toggle-group field alert-dialog sonner`.
 - Generated code in `src/components/ui/` is ours once added. Lint and format it like the rest, and give a reason in the commit for any hand edit.
-- Component tests mock the API with MSW. E2E tests run against the real backend with a temp DB, in CI on every PR.
+- Component tests mock the API with MSW. They cover validation rules, formatting and error states.
+- Browser tests (`npm run e2e`) run in Chromium against the real backend with an in-memory DB, in CI on every PR. They're only for what needs a real browser or the real backend: layout, focus, keyboard, navigation, and data that survives a reload.
+- Each ticket that builds a screen adds one or two browser tests and an axe scan of each state it adds (FI8). Every test sets up its own data, starting from an empty database.
 
 ## 2. Routes
 
@@ -146,7 +148,7 @@ frontend/src/components/ui/        Generated shadcn components (ours once added)
 frontend/src/components/           FormField wrapper, TimeField, DateField, DatePicker
 frontend/src/index.css             Tailwind and tokens
 frontend/test/                     Vitest + MSW component tests (FAT*)
-frontend/e2e/                      Playwright tests
+frontend/e2e/                      Browser tests (Playwright)
 ```
 
 ## 8. Invariants
@@ -169,7 +171,7 @@ Each milestone ends with every acceptance test for it passing.
 - [ ] **F1: Shell.** Tailwind, shadcn, tokens, app shell, routes, not found, API client, bundle budget in CI. Covers FAT1 and FI7.
 - [ ] **F2: Trade list.** Table, URL paging, states, expanded row, delete. Covers FAT2–FAT7.
 - [ ] **F3: New trade.** Fields, executions grid, keyboard, validation, submit, live summary. Includes the human timing check (§6). Covers FAT8–FAT21.
-- [ ] **F4: Hardening.** E2E smoke tests, an axe pass and a keyboard-only pass on every screen. Covers FAT22–FAT24.
+- [ ] **F4: Hardening.** The full create-to-delete journey against the production build, and a last axe and keyboard-only pass on every screen. Covers FAT22–FAT24.
 
 ## 10. Acceptance tests
 
@@ -211,6 +213,7 @@ None open.
 - **No "View" on the saved toast** (2026-12-22): there's no trade detail page, and the list is one click away.
 - **Bundle budget 180 kB gzip** (2026-12-22), set from the spike's measured 172 kB.
 - **No TanStack Table** (2026-12-22): the list only needs columns and which rows are open, which plain React covers. The library took about 10 kB of the first route's budget.
+- **Browser tests with each feature, not at the end** (2026-12-23), so layout, focus and accessibility problems show up while a screen is being built.
 - **New trade form loaded on demand** (2026-12-22): React Aria is large and only the form needs it.
 - **One date format, with the month named** (2026-12-23): in the browser locale's short format, `7/3/25` could be 3 July or 7 March.
 - **A delete button in the opened row, not a row menu** (2026-12-23): one action doesn't need a menu, and the menu component alone is about 26 kB.
