@@ -45,7 +45,7 @@ Status: draft v0.1 (2026-12-22). Scope: the React client in `frontend/`. Read [a
 - **Columns:** expand toggle, Date, Symbol, Direction, Shares, Gross P&L, Sector, Volume, Float. Direction, Shares and Gross P&L come from the API's `summary`; the client never recomputes them.
 - **Gross P&L** has a sign (`+25.00`, `−25.00`) and a profit or loss colour, with no currency symbol. Colour is never the only signal. Zero has no sign and no colour (`0.00`). Zeros past the second decimal place are dropped (`+1.2000` shows as `+1.20`, `−4.3250` as `−4.325`).
 - **Numbers** are right-aligned with tabular figures and thousands grouped with commas, whatever the locale. `price` is shown exactly as the API returned it.
-- **Dates and times:** dates in the browser locale's short format, times as `HH:mm:ss` in local time.
+- **Dates and times:** dates as `3 Jul 2025`, times as `HH:mm:ss` in local time, whatever the locale.
 - **Paging:** `page` and `limit` live in the URL, so reload and back/forward keep them. `limit` is 10, 25 or 50; any other value falls back to 25 and corrects the URL. An invalid `page` becomes 1 in the same way. Leaving either out means page 1 or 25 rows, and the URL is left alone. Changing `limit` goes to the page that holds the first row on screen. Changing page keeps the previous rows visible until the new ones arrive.
 - **States:**
   - First load: a loading indicator.
@@ -212,5 +212,6 @@ None open.
 - **Bundle budget 180 kB gzip** (2026-12-22), set from the spike's measured 172 kB.
 - **No TanStack Table** (2026-12-22): the list only needs columns and which rows are open, which plain React covers. The library took about 10 kB of the first route's budget.
 - **New trade form loaded on demand** (2026-12-22): React Aria is large and only the form needs it.
+- **One date format, with the month named** (2026-12-23): in the browser locale's short format, `7/3/25` could be 3 July or 7 March.
 - **A delete button in the opened row, not a row menu** (2026-12-23): one action doesn't need a menu, and the menu component alone is about 26 kB.
 - **Delete dialog and toasts loaded on demand** (2026-12-23): together they're about 28 kB, which the first route's budget doesn't have room for.

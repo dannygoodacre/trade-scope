@@ -65,14 +65,13 @@ describe('formats', () => {
   });
 
   test.each([
-    ['America/New_York', '05:30:07', [2025, 6, 2], '20:15:00'],
-    ['Asia/Tokyo', '18:30:07', [2025, 6, 3], '09:15:00'],
-  ] as const)('FI6: under %s, dates stay on their day and times are local', (zone, time, [y, m, d], newsTime) => {
+    ['America/New_York', '05:30:07', '2 Jul 2025 20:15:00'],
+    ['Asia/Tokyo', '18:30:07', '3 Jul 2025 09:15:00'],
+  ])('FI6: under %s, dates stay on their day and times are local', (zone, time, newsTime) => {
     vi.stubEnv('TZ', zone);
-    const short = (date: Date) => date.toLocaleDateString(undefined, { dateStyle: 'short' });
-    expect(formatDate('2025-07-03')).toBe(short(new Date(2025, 6, 3)));
+    expect(formatDate('2025-07-03')).toBe('3 Jul 2025');
     expect(formatTime('2025-07-03T09:30:07.000Z')).toBe(time);
-    expect(formatDateTime('2025-07-03T00:15:00.000Z')).toBe(`${short(new Date(y, m, d))} ${newsTime}`);
+    expect(formatDateTime('2025-07-03T00:15:00.000Z')).toBe(newsTime);
   });
 
   test('FI6: midnight is 00, not 24', () => {

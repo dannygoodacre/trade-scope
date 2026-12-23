@@ -16,9 +16,14 @@ export function formatPnl(grossPnl: string): string {
   return `${sign}${formatCount(BigInt(whole))}.${places.replace(/(?<=^\d\d+)0+$/, '')}`;
 }
 
-/** A calendar date. Parsed and shown in UTC, because in local time it would be the day before anywhere west of UTC. */
-export const formatDate = (date: string) =>
-  new Date(date).toLocaleDateString(undefined, { dateStyle: 'short', timeZone: 'UTC' });
+// en-GB, not the browser's locale: the same everywhere, and a named month can't be read as the day.
+const showDate = (date: Date, timeZone?: string) => date.toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone });
+
+/**
+ * A calendar date, as 3 Jul 2025. Parsed and shown in UTC, because in local time it would be the day before anywhere
+ * west of UTC.
+ */
+export const formatDate = (date: string) => showDate(new Date(date), 'UTC');
 
 /** How the UI names a trade to the user. */
 export const tradeName = ({ symbol, date }: Trade) => `${symbol}, ${formatDate(date)}`;
@@ -27,5 +32,4 @@ export const tradeName = ({ symbol, date }: Trade) => `${symbol}, ${formatDate(d
 export const formatTime = (instant: string) => new Date(instant).toLocaleTimeString('en-GB');
 
 /** An instant's own local date and time. News can be from an earlier day than its trade. */
-export const formatDateTime = (instant: string) =>
-  `${new Date(instant).toLocaleDateString(undefined, { dateStyle: 'short' })} ${formatTime(instant)}`;
+export const formatDateTime = (instant: string) => `${showDate(new Date(instant))} ${formatTime(instant)}`;
