@@ -143,3 +143,7 @@ vite.config.ts.timestamp-*
 
 # SQLite
 *.db
+
+# Playwright
+playwright-report/
+test-results/

@@ -160,7 +160,7 @@ The body is a trade without `id` or `summary`, with executions without `id`.
   - CI fails on an `eslint-disable` or `oxlint-disable` comment without a `-- <why>`, and unused disables are errors (`--report-unused-disable-directives-severity=error`), so stale ones don't pile up.
   - Root dev dependencies: `typescript` (latest major, 7), `oxlint` and `oxlint-tsgolint`.
 - **CI** (`.github/workflows/`):
-  - `ci.yml` on pull requests and pushes to `main`: `npm ci`, then lint, the disable-comment reason check, format check, typecheck, test, build, then the Playwright E2E tests (frontend FAT22–FAT24) in Chromium.
+  - `ci.yml` on pull requests and pushes to `main`: `npm ci`, then lint, the disable-comment reason check, format check, typecheck, test, build, then the bundle budget and the Playwright browser tests in Chromium. When a browser test fails, the run keeps its report.
   - `pr-title.yml`: the PR title must be a Conventional Commit. It is a required check.
   - `release-please.yml` on pushes to `main`: `googleapis/release-please-action@v5`.
 - **Versioning:** one version for the whole app and one root `CHANGELOG.md`. `release-please-config.json` has `release-type: node`, `include-component-in-tag: false` and `bump-minor-pre-major: true`, and its package is `"."`. `.release-please-manifest.json` starts at `{".": "0.0.0"}`, so the first release is `v0.1.0`. Workspace `package.json` files have no `version` (one version to keep in sync).

@@ -7,10 +7,13 @@
     "lint": "oxlint -c ../.oxlintrc.json",
     "typecheck": "tsc",
     "test": "vitest run",
+    "e2e": "NODE_OPTIONS=--conditions=source playwright test",
     "build": "vite build",
     "size": "size-limit"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@size-limit/file": "^14.3.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
