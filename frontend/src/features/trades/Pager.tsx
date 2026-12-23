@@ -17,7 +17,7 @@ export function Pager({ page, limit, totalPages }: Paging & { totalPages: number
         className={buttonVariants({
           variant: 'outline',
           size: 'sm',
-          className: 'aria-disabled:cursor-default aria-disabled:opacity-50',
+          className: 'aria-disabled:opacity-50',
         })}
       >
         {label}
