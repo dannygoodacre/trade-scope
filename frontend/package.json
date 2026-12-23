@@ -7,7 +7,7 @@
     "lint": "oxlint -c ../.oxlintrc.json",
     "typecheck": "tsc",
     "test": "vitest run",
-    "e2e": "NODE_OPTIONS=--conditions=source playwright test",
+    "e2e": "NODE_OPTIONS=--conditions=@trade-scope/source playwright test",
     "build": "vite build",
     "size": "size-limit"
   },
@@ -29,6 +29,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@internationalized/date": "^3.12.4",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.9",
     "@trade-scope/shared": "*",
@@ -36,6 +37,7 @@
     "cn": "^0.5.2",
     "lucide-react": "^1.95.0",
     "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5",
     "sonner": "^2.0.8",

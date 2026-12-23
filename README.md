@@ -18,7 +18,7 @@ In development, not yet usable.
 | Backend: config, shutdown and serving the client (B4) | Not started |
 | Frontend: app shell and API client (F1) | Done |
 | Frontend: trade list (F2) | Done |
-| Frontend: new trade form (F3) | Not started |
+| Frontend: new trade form (F3) | In progress |
 | Frontend: end-to-end and accessibility tests (F4) | Not started |
 
 The codes are the milestones in the specs, and the [open issues](https://github.com/dannygoodacre/trade-scope/issues) are grouped by them.

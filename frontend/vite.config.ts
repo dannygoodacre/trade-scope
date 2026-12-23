@@ -6,8 +6,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    // Use shared/'s source, so it doesn't need building first.
-    conditions: ['source', ...defaultClientConditions],
+    // Use shared/'s source, so it doesn't need building first. The name is ours, because libraries use plain
+    // `source` for files they don't publish.
+    conditions: ['@trade-scope/source', ...defaultClientConditions],
     // Generated shadcn components import each other through the @/ alias.
     tsconfigPaths: true,
   },
